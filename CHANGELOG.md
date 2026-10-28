@@ -3,6 +3,7 @@
 ## [6.12.1] - 2026-10-27
 ### Fixed
 - `isaac_compressed_image_decoder`, `isaac_ros_navigation_goal`: Replaced the removed setuptools `tests_require` option with `extras_require`, so `pixi run build` no longer warns about an unknown distribution option. [Humble, Jazzy]
+- Removed the undefined `ROS_PKG` variable from the rosinstall file name in the Python 3.12 minimal Dockerfiles. [Humble, Jazzy]
 
 ## [6.12.0] - 2026-10-12
 ### Changed
