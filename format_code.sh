@@ -91,6 +91,7 @@ extensions = extensions_by_mode[mode]
 skip_parts = {
     ".git",
     ".pixi",
+    ".ros",
     ".pytest_cache",
     ".venv",
     ".venv-format",

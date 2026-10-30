@@ -1,10 +1,30 @@
 # Isaac Sim ROS & ROS2 Workspaces
 
-This repository contains two workspaces: `humble_ws` (ROS2 Humble) and `jazzy_ws` (ROS2 Jazzy). 
+This repository contains two workspaces: `jazzy_ws` (ROS 2 Jazzy) and `lyrical_ws` (ROS 2 Lyrical).
 
 [Click here for usage and installation instructions with Isaac Sim](https://docs.isaacsim.omniverse.nvidia.com/latest/index.html)
 
 When cloning this repository, both workspaces are downloaded. Depending on which ROS distro you are using, follow the [setup instructions](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_ros.html#setting-up-workspaces) for building your specific workspace.
+
+## Pixi workspaces
+
+The self-contained Pixi workflows are documented separately for
+[Jazzy](jazzy_ws/README_PIXI.md) and [Lyrical](lyrical_ws/README_PIXI.md). The
+Lyrical environment targets the Python 3.12 ABI used by current Isaac Sim
+releases on Linux x86_64, Linux aarch64, and Windows x86_64.
+
+## Docker builds
+
+Build Lyrical for Ubuntu 24.04 or 26.04 with:
+
+```bash
+./build_ros.sh -d lyrical -v 24.04
+./build_ros.sh -d lyrical -v 26.04
+```
+
+Artifacts are written to `build_ws/lyrical_ubuntu_24` and
+`build_ws/lyrical_ubuntu_26`. Both builds use Python 3.12 for compatibility
+with current Isaac Sim releases and include the CUDA ROSIDL buffer backend.
 
 ## Formatting
 

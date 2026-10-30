@@ -1,0 +1,2 @@
+# Unified diff context lines can contain a required single-space marker.
+lyrical_ws/patches/*.patch -whitespace

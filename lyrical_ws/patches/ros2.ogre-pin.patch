@@ -1,0 +1,12 @@
+diff --git a/ros2/rviz/rviz_ogre_vendor/CMakeLists.txt b/ros2/rviz/rviz_ogre_vendor/CMakeLists.txt
+--- a/ros2/rviz/rviz_ogre_vendor/CMakeLists.txt
++++ b/ros2/rviz/rviz_ogre_vendor/CMakeLists.txt
+@@ -45,7 +45,7 @@ endif()
+ 
+ ament_vendor(ogre_vendor
+   VCS_URL https://github.com/OGRECave/ogre.git
+-  VCS_VERSION v1.12.10
++  VCS_VERSION 93d7eb5282d31b956f008a53e837bbb820b34454
+   CMAKE_ARGS
+     -DOGRE_STATIC:BOOL=OFF
+     -DOGRE_INSTALL_PDB:BOOL=OFF

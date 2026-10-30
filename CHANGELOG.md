@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.13.0] - 2026-10-29
+
+### Added
+
+- Added reproducible ROS 2 Lyrical workspace builds: Python 3.12 Pixi workflows
+  for Linux x86_64, Linux aarch64, and Windows x86_64, plus Docker builds for
+  Ubuntu 24.04 and Ubuntu 26.04 with Python 3.12. [Lyrical]
+- Added a standard `sensor_msgs/Image` CPU-versus-CUDA ROSIDL buffer benchmark with Greenwave monitoring. [Lyrical]
+- Added the Lyrical MoveIt example using the official
+  `joint_state_topic_hardware_interface`. [Lyrical]
+
+### Removed
+
+- Removed the ROS 2 Humble workspace, Docker build, submodules, and Pixi
+  environment. [Humble]
+
 ## [6.12.1] - 2026-10-27
 ### Fixed
 - `isaac_compressed_image_decoder`, `isaac_ros_navigation_goal`: Replaced the removed setuptools `tests_require` option with `extras_require`, so `pixi run build` no longer warns about an unknown distribution option. [Humble, Jazzy]
