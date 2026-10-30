@@ -1,0 +1,27 @@
+# Explicit feature/Qt5 overlay roots atop the official Windows CPython 3.12 archive.
+ackermann_msgs
+joint_state_broadcaster
+joint_state_publisher_gui
+joint_trajectory_controller
+moveit_kinematics
+moveit
+moveit_msgs
+moveit_planners_ompl
+moveit_ros_move_group
+moveit_ros_visualization
+moveit_simple_controller_manager
+nanoflann
+nav2_bringup
+navigation2
+pointcloud_to_laserscan
+ros2_control
+ros2_controllers
+rqt_controller_manager
+rqt_image_view
+rviz2
+rviz_visual_tools
+sdformat_urdf
+simulation_interfaces
+teleop_twist_keyboard
+vision_msgs
+xacro

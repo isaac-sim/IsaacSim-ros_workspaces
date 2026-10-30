@@ -1,0 +1,263 @@
+# ROS 2 Lyrical feature overlay for the official CPython 3.12 Windows archive.
+#
+# The archive provides the core underlay.  These four core repositories are
+# intentionally rebuilt against Qt 5 because the archive's RViz/rqt libraries
+# use Qt 6 while MoveIt 2.14.1 uses Qt 5.  The remaining entries are copied
+# verbatim from the pinned feature augmentation in ros2.underlay.repos.
+repositories:
+  ros-visualization/python_qt_binding:
+    type: git
+    url: https://github.com/ros-visualization/python_qt_binding.git
+    version: a5bb28ed4a0055c452d576486a7f6ba3a320ec84
+  ros-visualization/qt_gui_core:
+    type: git
+    url: https://github.com/ros-visualization/qt_gui_core.git
+    version: 7eb733fce056ea46deb51bad6f504cee625f0c64
+  ros-visualization/rqt:
+    type: git
+    url: https://github.com/ros-visualization/rqt.git
+    version: f3a34c1ec8f150367202df99f5e29dc8b9252c41
+  ros2/rviz:
+    type: git
+    url: https://github.com/ros2/rviz.git
+    version: ac2f876d96a9381173f041aea6b3e630370dd29e
+  ackermann_msgs:
+    type: git
+    url: https://github.com/ros-drivers/ackermann_msgs.git
+    version: df2fe51eb04e8bd3c0ba4f8a6ded8aea3815b660
+  angles:
+    type: git
+    url: https://github.com/ros/angles.git
+    version: a96224f9ab3ac51fe8fd981c1e1554528dc4345a
+  backward_ros:
+    type: git
+    url: https://github.com/pal-robotics/backward_ros.git
+    version: 3c71c9f184223f885459ad67a223eb36a5ca347f
+  behaviortree_cpp_v4:
+    type: git
+    url: https://github.com/BehaviorTree/BehaviorTree.CPP.git
+    version: 879522c75cce5e67f3dd7b5591bcb96eb3557a42
+  bond_core:
+    type: git
+    url: https://github.com/ros/bond_core.git
+    version: 44cc20e678f80f8279d2344045e2193540f3988c
+  control_msgs:
+    type: git
+    url: https://github.com/ros-controls/control_msgs.git
+    version: 0d5307a73e3809e94a50d004f3249370bf175827
+  control_toolbox:
+    type: git
+    url: https://github.com/ros-controls/control_toolbox.git
+    version: 36230f3f32379b0e200694459fc639571dda7b2f
+  cpp_polyfills:
+    type: git
+    url: https://github.com/PickNikRobotics/cpp_polyfills.git
+    version: af6bc7fd3db973ddcb03c0e4fa7db3d9f83d071a
+  diagnostics:
+    type: git
+    url: https://github.com/ros/diagnostics.git
+    version: e8c7153490f4feaccacbd0bea97e6ab0850a0160
+  eigen_stl_containers:
+    type: git
+    url: https://github.com/ros/eigen_stl_containers.git
+    version: 1ec35a18a1c4aed5c16c94f91e30a6fba44b1c9b
+  filters:
+    type: git
+    url: https://github.com/ros/filters.git
+    version: ef8bad440cb65a54874dbaa8bf39b3acc2c03268
+  generate_parameter_library:
+    type: git
+    url: https://github.com/PickNikRobotics/generate_parameter_library.git
+    version: d855cda2bf6fc9dd5d5ff04b741c620658772b90
+  geographic_info:
+    type: git
+    url: https://github.com/ros-geographic-info/geographic_info.git
+    version: 24806adc767414eb3a34a58aefeb648ee415b09a
+  geometric_shapes:
+    type: git
+    url: https://github.com/ros-planning/geometric_shapes.git
+    version: 587583b8d7e5565701a7ec189d31a1b0ca1b615f
+  gz_tools_vendor:
+    type: git
+    url: https://github.com/gazebo-release/gz_tools_vendor.git
+    version: 828802b107b969eb1907756602a8f6ffcc79a295
+  joint_state_publisher:
+    type: git
+    url: https://github.com/ros/joint_state_publisher.git
+    version: 17aa21a4d51fec04047f50ab5ec3931f59f42fab
+  keyboard_handler:
+    type: git
+    url: https://github.com/ros-tooling/keyboard_handler.git
+    version: e191305c350318a5c014dee78489307383474114
+  kinematics_interface:
+    type: git
+    url: https://github.com/ros-controls/kinematics_interface.git
+    version: 7f7aade795e2a1c04b4d491be014161207710d2d
+  launch_param_builder:
+    type: git
+    url: https://github.com/PickNikRobotics/launch_param_builder.git
+    version: 43a4636b4e5444bc03058802cab5b2f3ad73bfe0
+  moveit:
+    type: git
+    url: https://github.com/ros-planning/moveit2.git
+    version: 4fc5c824a8af658d000d58b9f8f6eafbd4d81875
+  moveit_msgs:
+    type: git
+    url: https://github.com/ros-planning/moveit_msgs.git
+    version: a76e0d67f356735b0a59313eca2c9a3fe2e17da7
+  moveit_resources:
+    type: git
+    url: https://github.com/ros-planning/moveit_resources.git
+    version: c55b102711fc0aebe80c6952d2ce97c38110abba
+  nanoflann_vendor:
+    type: git
+    url: https://github.com/jlblancoc/nanoflann.git
+    version: 936c485fbde748595cda842dec5bea0eaae9a409
+  navigation2:
+    type: git
+    url: https://github.com/ros-planning/navigation2.git
+    version: 0e69ba8a30259b827de5169817f6991d46374465
+  object_recognition_msgs:
+    type: git
+    url: https://github.com/wg-perception/object_recognition_msgs.git
+    version: 811fb385ec4c1919dce2b30334fe9f49639073fd
+  octomap_msgs:
+    type: git
+    url: https://github.com/octomap/octomap_msgs.git
+    version: 50eece2bfc2f3163b2fb70b9157356e12d375dff
+  ompl:
+    type: git
+    url: https://github.com/ompl/ompl.git
+    version: c509861210a63ec962bbec72c52823abc16b102e
+  orocos_kdl_vendor:
+    type: git
+    url: https://github.com/ros2/orocos_kdl_vendor.git
+    version: 2a0457734d8ea677b407b96d75d29772c6f14c63
+  osqp_vendor:
+    type: git
+    url: https://github.com/tier4/osqp_vendor.git
+    version: 1ea3682dacc08bd05d301098b202e74bd6416251
+  osrf_pycommon:
+    type: git
+    url: https://github.com/osrf/osrf_pycommon.git
+    version: 5fcd6fa0c71693a6b625ca973b3b2ff9fbd2c648
+  pal_statistics:
+    type: git
+    url: https://github.com/pal-robotics/pal_statistics.git
+    version: c24371687668488d832538113db461d608942ad1
+  point_cloud_transport_plugins:
+    type: git
+    url: https://github.com/ros-perception/point_cloud_transport_plugins.git
+    version: 5e55a9491f86ba064a97570a1d961258cde6799f
+  pointcloud_to_laserscan:
+    type: git
+    url: https://github.com/ros-perception/pointcloud_to_laserscan.git
+    version: 9c0cc28dd529483e5ec8162f78f67e6cb28961cd
+  pybind11_vendor:
+    type: git
+    url: https://github.com/ros2/pybind11_vendor.git
+    version: a8689e9cffef63df1ccb1f3e9d064f86199dbf15
+  python_cmake_module:
+    type: git
+    url: https://github.com/ros2/python_cmake_module.git
+    version: e56d9aec78ada15902121607326ed4dddd178d0c
+  random_numbers:
+    type: git
+    url: https://github.com/ros-planning/random_numbers.git
+    version: 4b100467d5c32cffda26efdf182cb8f2249e784c
+  realtime_tools:
+    type: git
+    url: https://github.com/ros-controls/realtime_tools.git
+    version: f2bc7ef0dc24dce14ab80ec508afc828c45b49f0
+  robot_localization:
+    type: git
+    url: https://github.com/cra-ros-pkg/robot_localization.git
+    version: 72067f39c50f147fc067e29eb714eb432e81c762
+  ros2_control:
+    type: git
+    url: https://github.com/ros-controls/ros2_control.git
+    version: e279cf27b46e57afc0b743168fc79eb780c1da8f
+  ros2_control_cmake:
+    type: git
+    url: https://github.com/ros-controls/ros2_control_cmake.git
+    version: ac91a7ee0c951ab64f94bc05ead1ac3f10394218
+  ros2_controllers:
+    type: git
+    url: https://github.com/ros-controls/ros2_controllers.git
+    version: 92aca72f026135fbddb669b60303d94d4ed701ee
+  ros_industrial_cmake_boilerplate:
+    type: git
+    url: https://github.com/ros-industrial/ros_industrial_cmake_boilerplate.git
+    version: ae129076951b74096e435d77bc4bf0c0fbbee2d5
+  rosidl_buffer_backends:
+    type: git
+    url: https://github.com/ros2/rosidl_buffer_backends.git
+    version: 7e723061d03b347bedea69009b003f33e9b53314
+  rqt_image_view:
+    type: git
+    url: https://github.com/ros-visualization/rqt_image_view.git
+    version: 2421d832119c1790adc1fa7168d8ef9fb767b0f7
+  rsl:
+    type: git
+    url: https://github.com/PickNikRobotics/RSL.git
+    version: 85805a64e8a5fa216a6271ca0d757ba783cc1ae0
+  ruckig:
+    type: git
+    url: https://github.com/pantor/ruckig.git
+    version: 7de6b1035e1cad509251b31b3287d10fbcda6baf
+  rviz_visual_tools:
+    type: git
+    url: https://github.com/PickNikRobotics/rviz_visual_tools.git
+    version: 7ebcf94974ecc269fe8e3f308070ddb76e64f9cf
+  sdformat_urdf:
+    type: git
+    url: https://github.com/ros/sdformat_urdf.git
+    version: ceae74d6d7b4bdfb2dbd90c4f17baa1feba171ad
+  sdformat_vendor:
+    type: git
+    url: https://github.com/gazebo-release/sdformat_vendor.git
+    version: 92b2245b3672433de452d7293f10617e054248e5
+  simulation_interfaces:
+    type: git
+    url: https://github.com/ros-simulation/simulation_interfaces.git
+    version: 172a1b1c1b3ced62b99cddae9b4143e5bcddee8a
+  srdfdom:
+    type: git
+    url: https://github.com/ros-planning/srdfdom.git
+    version: 2c820aa46847fa4309e4dbfe432eaf7ebdbacd85
+  stomp:
+    type: git
+    url: https://github.com/ros-industrial/stomp.git
+    version: d6d2ed866d34f173017d775e523d9b289d80f843
+  teleop_twist_keyboard:
+    type: git
+    url: https://github.com/ros2/teleop_twist_keyboard.git
+    version: ed06da483e4acef8d0ab225557d64e6597c9bdf2
+  tinyxml2_vendor:
+    type: git
+    url: https://github.com/ros2/tinyxml2_vendor.git
+    version: 886e86ccf6509eb977004b307229172f8d47a795
+  topic_tools:
+    type: git
+    url: https://github.com/ros-tooling/topic_tools.git
+    version: 2705953cf096354a73bb8cae899c7fea95fdd2b3
+  urdf_parser_py:
+    type: git
+    url: https://github.com/ros/urdf_parser_py.git
+    version: 9c8ab87a9c7457bd9e9851ff86c78ada161c9e7e
+  vision_msgs:
+    type: git
+    url: https://github.com/ros-perception/vision_msgs.git
+    version: 286066f17659d70dd8181ad3ac7cd725f0e33551
+  vision_opencv:
+    type: git
+    url: https://github.com/ros-perception/vision_opencv.git
+    version: f5b738d9694f0cee5904440d03912fc249943f8a
+  warehouse_ros:
+    type: git
+    url: https://github.com/ros-planning/warehouse_ros.git
+    version: a3c75dd888cedc13c5df9fa17719d0a4c8d6cc60
+  xacro:
+    type: git
+    url: https://github.com/ros/xacro.git
+    version: 390772abfe1e068f54aed674ce43873229a7db4e

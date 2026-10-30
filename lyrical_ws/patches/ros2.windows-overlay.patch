@@ -1,0 +1,960 @@
+diff --git a/backward_ros/cmake/BackwardConfig.cmake b/backward_ros/cmake/BackwardConfig.cmake
+index 77d22d2..8e95287 100644
+--- a/backward_ros/cmake/BackwardConfig.cmake
++++ b/backward_ros/cmake/BackwardConfig.cmake
+@@ -125,11 +125,14 @@ endforeach()
+ 
+ set(BACKWARD_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+ 
++set(FIND_PACKAGE_REQUIRED_VARS BACKWARD_INCLUDE_DIR)
++if(DEFINED BACKWARD_LIBRARIES)
++	list(APPEND FIND_PACKAGE_REQUIRED_VARS BACKWARD_LIBRARIES)
++endif()
++
+ include(FindPackageHandleStandardArgs)
+ find_package_handle_standard_args(Backward
+-    REQUIRED_VARS
+-        BACKWARD_INCLUDE_DIR
+-        BACKWARD_LIBRARIES
++    REQUIRED_VARS ${FIND_PACKAGE_REQUIRED_VARS}
+ )
+ list(APPEND _BACKWARD_INCLUDE_DIRS ${BACKWARD_INCLUDE_DIR})
+ 
+diff --git a/backward_ros/cmake/BackwardConfigAment.cmake b/backward_ros/cmake/BackwardConfigAment.cmake
+index 273a51a..3a1a726 100644
+--- a/backward_ros/cmake/BackwardConfigAment.cmake
++++ b/backward_ros/cmake/BackwardConfigAment.cmake
+@@ -24,5 +24,12 @@ foreach(lib ${backward_ros_forced_LIBRARIES})
+         set(backward_ros_full_path_LIBRARIES "${backward_ros_full_path_LIBRARIES} ${lib}")
+     endif()
+ endforeach()
+-SET(CMAKE_EXE_LINKER_FLAGS "-Wl,--no-as-needed ${backward_ros_full_path_LIBRARIES} -Wl,--as-needed ${CMAKE_EXE_LINKER_FLAGS}")
++set(no_as_needed)
++set(as_needed)
+ 
++if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
++    set(no_as_needed "-Wl,--no-as-needed")
++    set(as_needed "-Wl,--as-needed")
++endif()
++
++SET(CMAKE_EXE_LINKER_FLAGS "${no_as_needed} ${backward_ros_full_path_LIBRARIES} ${as_needed} ${CMAKE_EXE_LINKER_FLAGS}")
+diff --git a/backward_ros/package.xml b/backward_ros/package.xml
+index 88c1304..f7832d8 100644
+--- a/backward_ros/package.xml
++++ b/backward_ros/package.xml
+@@ -11,6 +11,7 @@
+   <url type="website">https://github.com/pal-robotics/backward_ros</url>
+ 
+   <buildtool_depend>cmake</buildtool_depend>
++  <buildtool_depend>ament_cmake_libraries</buildtool_depend>
+ 
+   <depend>libdw-dev</depend>
+ 
+diff --git a/moveit/moveit_kinematics/CMakeLists.txt b/moveit/moveit_kinematics/CMakeLists.txt
+index a453674ab..16d07046b 100644
+--- a/moveit/moveit_kinematics/CMakeLists.txt
++++ b/moveit/moveit_kinematics/CMakeLists.txt
+@@ -1,6 +1,8 @@
+ cmake_minimum_required(VERSION 3.22)
+ project(moveit_kinematics LANGUAGES CXX)
+ 
++add_definitions(-DNOMINMAX)
++
+ # Common cmake code applied to all moveit packages
+ find_package(moveit_common REQUIRED)
+ moveit_package()
+diff --git a/moveit/moveit_planners/pilz_industrial_motion_planner/CMakeLists.txt b/moveit/moveit_planners/pilz_industrial_motion_planner/CMakeLists.txt
+index e8420aec3..524184aa3 100644
+--- a/moveit/moveit_planners/pilz_industrial_motion_planner/CMakeLists.txt
++++ b/moveit/moveit_planners/pilz_industrial_motion_planner/CMakeLists.txt
+@@ -63,11 +63,6 @@ generate_parameter_library(
+   src/cartesian_limits_parameters.yaml # path to input yaml file
+ )
+ 
+-add_library(planning_context_loader_base SHARED src/planning_context_loader.cpp)
+-target_link_libraries(planning_context_loader_base cartesian_limits_parameters)
+-ament_target_dependencies(planning_context_loader_base
+-                          ${THIS_PACKAGE_INCLUDE_DEPENDS})
+-
+ add_library(
+   joint_limits_common SHARED
+   src/joint_limits_aggregator.cpp src/joint_limits_container.cpp
+@@ -75,11 +70,18 @@ add_library(
+ target_link_libraries(joint_limits_common cartesian_limits_parameters)
+ ament_target_dependencies(joint_limits_common ${THIS_PACKAGE_INCLUDE_DEPENDS})
+ 
++add_library(planning_context_loader_base SHARED src/planning_context_loader.cpp)
++target_link_libraries(planning_context_loader_base cartesian_limits_parameters
++                      joint_limits_common)
++ament_target_dependencies(planning_context_loader_base
++                          ${THIS_PACKAGE_INCLUDE_DEPENDS})
++
+ add_library(
+   trajectory_generation_common SHARED
+   src/trajectory_functions.cpp src/trajectory_generator.cpp
+   src/trajectory_blender_transition_window.cpp)
+-target_link_libraries(trajectory_generation_common cartesian_limits_parameters)
++target_link_libraries(trajectory_generation_common cartesian_limits_parameters
++                      joint_limits_common)
+ ament_target_dependencies(trajectory_generation_common
+                           ${THIS_PACKAGE_INCLUDE_DEPENDS})
+ 
+diff --git a/moveit/moveit_core/online_signal_smoothing/src/acceleration_filter.cpp b/moveit/moveit_core/online_signal_smoothing/src/acceleration_filter.cpp
+index 3e6b3de04..3bafe5509 100644
+--- a/moveit/moveit_core/online_signal_smoothing/src/acceleration_filter.cpp
++++ b/moveit/moveit_core/online_signal_smoothing/src/acceleration_filter.cpp
+@@ -221,7 +221,7 @@ double jointLimitAccelerationScalingFactor(const Eigen::VectorXd& accelerations,
+         const auto bounded_vel =
+             std::clamp(target_accel, variable_bound.min_acceleration_, variable_bound.max_acceleration_);
+         double joint_scaling_factor = bounded_vel / target_accel;
+-        min_scaling_factor = std::min(min_scaling_factor, joint_scaling_factor);
++        min_scaling_factor = (std::min)(min_scaling_factor, joint_scaling_factor);
+       }
+       ++idx;
+     }
+diff --git a/moveit/moveit_core/collision_detection/src/world.cpp b/moveit/moveit_core/collision_detection/src/world.cpp
+index b2262f93d..8fd25b163 100644
+--- a/moveit/moveit_core/collision_detection/src/world.cpp
++++ b/moveit/moveit_core/collision_detection/src/world.cpp
+@@ -130,7 +130,7 @@ World::ObjectConstPtr World::getObject(const std::string& object_id) const
+ 
+ void World::ensureUnique(ObjectPtr& obj)
+ {
+-  if (obj && !obj.unique())
++  if (obj && obj.use_count() != 1)
+     obj = std::make_shared<Object>(*obj);
+ }
+ 
+diff --git a/moveit/moveit_core/collision_detection_fcl/src/collision_common.cpp b/moveit/moveit_core/collision_detection_fcl/src/collision_common.cpp
+index ca76202d6..34a4e1bd9 100644
+--- a/moveit/moveit_core/collision_detection_fcl/src/collision_common.cpp
++++ b/moveit/moveit_core/collision_detection_fcl/src/collision_common.cpp
+@@ -782,7 +782,7 @@ FCLGeometryConstPtr createCollisionGeometry(const shapes::ShapeConstPtr& shape,
+         //        cache_it->second->collision_geometry_data_->getID().c_str());
+         return cache_it->second;
+       }
+-      else if (cache_it->second.unique())
++      else if (cache_it->second.use_count() == 1)
+       {
+         const_cast<FCLGeometry*>(cache_it->second.get())->updateCollisionGeometryData(data, shape_index, false);
+         //          RCLCPP_DEBUG(getLogger(), "Collision data structures for object %s retrieved from
+@@ -806,7 +806,7 @@ FCLGeometryConstPtr createCollisionGeometry(const shapes::ShapeConstPtr& shape,
+     auto cache_it = othercache.map_.find(wptr);
+     if (cache_it != othercache.map_.end())
+     {
+-      if (cache_it->second.unique())
++      if (cache_it->second.use_count() == 1)
+       {
+         // remove from old cache
+         FCLGeometryConstPtr obj_cache = cache_it->second;
+@@ -839,7 +839,7 @@ FCLGeometryConstPtr createCollisionGeometry(const shapes::ShapeConstPtr& shape,
+       auto cache_it = othercache.map_.find(wptr);
+       if (cache_it != othercache.map_.end())
+       {
+-        if (cache_it->second.unique())
++        if (cache_it->second.use_count() == 1)
+         {
+           // remove from old cache
+           FCLGeometryConstPtr obj_cache = cache_it->second;
+diff --git a/moveit/moveit_core/robot_state/src/attached_body.cpp b/moveit/moveit_core/robot_state/src/attached_body.cpp
+index 3a606dfe5..04961a849 100644
+--- a/moveit/moveit_core/robot_state/src/attached_body.cpp
++++ b/moveit/moveit_core/robot_state/src/attached_body.cpp
+@@ -88,7 +88,7 @@ void AttachedBody::setScale(double scale)
+   for (shapes::ShapeConstPtr& shape : shapes_)
+   {
+     // if this shape is only owned here (and because this is a non-const function), we can safely const-cast:
+-    if (shape.unique())
++    if (shape.use_count() == 1)
+     {
+       const_cast<shapes::Shape*>(shape.get())->scale(scale);
+     }
+@@ -122,7 +122,7 @@ void AttachedBody::setPadding(double padding)
+   for (shapes::ShapeConstPtr& shape : shapes_)
+   {
+     // if this shape is only owned here (and because this is a non-const function), we can safely const-cast:
+-    if (shape.unique())
++    if (shape.use_count() == 1)
+     {
+       const_cast<shapes::Shape*>(shape.get())->padd(padding);
+     }
+diff --git a/moveit/moveit_planners/ompl/ompl_interface/src/planning_context_manager.cpp b/moveit/moveit_planners/ompl/ompl_interface/src/planning_context_manager.cpp
+index 8da1bb4c7..b90b070b2 100644
+--- a/moveit/moveit_planners/ompl/ompl_interface/src/planning_context_manager.cpp
++++ b/moveit/moveit_planners/ompl/ompl_interface/src/planning_context_manager.cpp
+@@ -353,7 +353,7 @@ PlanningContextManager::getPlanningContext(const planning_interface::PlannerConf
+     {
+       for (const ModelBasedPlanningContextPtr& cached_context : cached_contexts->second)
+       {
+-        if (cached_context.unique())
++        if (cached_context.use_count() == 1)
+         {
+           RCLCPP_DEBUG(getLogger(), "Reusing cached planning context");
+           context = cached_context;
+diff --git a/moveit/moveit_ros/planning/kinematics_plugin_loader/src/kinematics_plugin_loader.cpp b/moveit/moveit_ros/planning/kinematics_plugin_loader/src/kinematics_plugin_loader.cpp
+index ead7aa044..464d6fbf0 100644
+--- a/moveit/moveit_ros/planning/kinematics_plugin_loader/src/kinematics_plugin_loader.cpp
++++ b/moveit/moveit_ros/planning/kinematics_plugin_loader/src/kinematics_plugin_loader.cpp
+@@ -197,7 +197,7 @@ public:
+   {
+     std::scoped_lock slock(cache_lock_);
+     kinematics::KinematicsBasePtr& cached = instances_[jmg];
+-    if (cached.unique())
++    if (cached.use_count() == 1)
+       return std::move(cached);  // pass on unique instance
+ 
+     // create a new instance and store in instances_
+diff --git a/moveit/moveit_ros/robot_interaction/src/locked_robot_state.cpp b/moveit/moveit_ros/robot_interaction/src/locked_robot_state.cpp
+index 15b8d0c84..35c859bda 100644
+--- a/moveit/moveit_ros/robot_interaction/src/locked_robot_state.cpp
++++ b/moveit/moveit_ros/robot_interaction/src/locked_robot_state.cpp
+@@ -66,7 +66,7 @@ void robot_interaction::LockedRobotState::setState(const moveit::core::RobotStat
+ 
+     // If someone else has a reference to the state, then make a new copy.
+     // The old state is orphaned (does not change, but is now out of date).
+-    if (state_.unique())
++    if (state_.use_count() == 1)
+     {
+       *state_ = state;
+     }
+@@ -87,7 +87,7 @@ void robot_interaction::LockedRobotState::modifyState(const ModifyStateFunction&
+ 
+     // If someone else has a reference to the state, then make a copy.
+     // The old state is orphaned (does not change, but is now out of date).
+-    if (!state_.unique())
++    if (state_.use_count() != 1)
+       state_ = std::make_shared<moveit::core::RobotState>(*state_);
+ 
+     modify(state_.get());
+diff --git a/moveit/moveit_kinematics/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/GreedyKCenters.hpp b/moveit/moveit_kinematics/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/GreedyKCenters.hpp
+index 173471c7e..47e47e2db 100644
+--- a/moveit/moveit_kinematics/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/GreedyKCenters.hpp
++++ b/moveit/moveit_kinematics/cached_ik_kinematics_plugin/include/moveit/cached_ik_kinematics_plugin/detail/GreedyKCenters.hpp
+@@ -92,7 +92,7 @@ public:
+     centers.clear();
+     centers.reserve(k);
+     if (static_cast<long unsigned int>(dists.rows()) < data.size() || static_cast<long unsigned int>(dists.cols()) < k)
+-      dists.resize(std::max(2 * static_cast<long unsigned int>(dists.rows()) + 1, data.size()), k);
++      dists.resize(std::max<std::size_t>(2 * static_cast<std::size_t>(dists.rows()) + 1, data.size()), k);
+     // first center is picked randomly
+     centers.push_back(std::uniform_int_distribution<size_t>{ 0, data.size() - 1 }(rsl::rng()));
+     for (unsigned i = 1; i < k; ++i)
+diff --git a/navigation2/nav2_common/cmake/nav2_package.cmake b/navigation2/nav2_common/cmake/nav2_package.cmake
+index a39a1cbb..41099651 100644
+--- a/navigation2/nav2_common/cmake/nav2_package.cmake
++++ b/navigation2/nav2_common/cmake/nav2_package.cmake
+@@ -37,7 +37,7 @@ macro(nav2_package)
+   endif()
+ 
+   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+-    add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wdeprecated -fPIC -Wshadow -Wnull-dereference)
++    add_compile_options(-Wall -Wextra -Wpedantic -Wdeprecated -fPIC -Wshadow -Wnull-dereference)
+     add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>")
+   endif()
+ 
+diff --git a/ompl/py-bindings/CMakeLists.txt b/ompl/py-bindings/CMakeLists.txt
+--- a/ompl/py-bindings/CMakeLists.txt
++++ b/ompl/py-bindings/CMakeLists.txt
+@@ -52,6 +52,10 @@
+ 
+ target_link_libraries(_ompl PRIVATE ompl::ompl)
+-target_compile_options(_ompl PRIVATE -Wno-unused-parameter)
++if(MSVC)
++    target_compile_options(_ompl PRIVATE /wd4100)
++else()
++    target_compile_options(_ompl PRIVATE -Wno-unused-parameter)
++endif()
+ 
+ # Set RPATH so the module can find libompl
+ if(APPLE)
+@@ -96,6 +100,8 @@
+ )
+ 
+ # install module
+-install(TARGETS _ompl LIBRARY DESTINATION ${OMPL_PYTHON_INSTALL_DIR})
++install(TARGETS _ompl
++    LIBRARY DESTINATION ${OMPL_PYTHON_INSTALL_DIR}
++    RUNTIME DESTINATION ${OMPL_PYTHON_INSTALL_DIR})
+ # install ompl shared lib
+ install(TARGETS ompl DESTINATION ${OMPL_PYTHON_INSTALL_DIR})
+diff --git a/ompl/py-bindings/base/Cost.cpp b/ompl/py-bindings/base/Cost.cpp
+--- a/ompl/py-bindings/base/Cost.cpp
++++ b/ompl/py-bindings/base/Cost.cpp
+@@ -1,3 +1,4 @@
+ #include <nanobind/nanobind.h>
++#include <nanobind/stl/string.h>
+ #include "ompl/base/Cost.h"
+ #include "init.h"
+diff --git a/ompl/py-bindings/base/spaces/RealVectorStateSpace.cpp b/ompl/py-bindings/base/spaces/RealVectorStateSpace.cpp
+--- a/ompl/py-bindings/base/spaces/RealVectorStateSpace.cpp
++++ b/ompl/py-bindings/base/spaces/RealVectorStateSpace.cpp
+@@ -2,6 +2,7 @@
+ #include <nanobind/stl/shared_ptr.h>
+ #include <nanobind/stl/string.h>
+ #include <nanobind/stl/vector.h>
++#include <cstddef>
+ #include <cstring>
+ #include <sstream>
+ #include "ompl/base/spaces/RealVectorStateSpace.h"
+@@ -36,17 +37,17 @@ void ompl::binding::base::initSpaces_RealVectorStateSpace(nb::module_ &m)
+                  }
+ 
+                  // Extract stop (required)
+-                 ssize_t stop = nb::cast<ssize_t>(slice.attr("stop"));
++                 std::ptrdiff_t stop = nb::cast<std::ptrdiff_t>(slice.attr("stop"));
+ 
+                  // Extract start (default 0)
+-                 ssize_t start = 0;
++                 std::ptrdiff_t start = 0;
+                  if (!slice.attr("start").is_none())
+-                     start = nb::cast<ssize_t>(slice.attr("start"));
++                     start = nb::cast<std::ptrdiff_t>(slice.attr("start"));
+ 
+                  // Extract step (default 1)
+-                 ssize_t step = 1;
++                 std::ptrdiff_t step = 1;
+                  if (!slice.attr("step").is_none())
+-                     step = nb::cast<ssize_t>(slice.attr("step"));
++                     step = nb::cast<std::ptrdiff_t>(slice.attr("step"));
+ 
+                  // Reject negative or zero step
+                  if (step <= 0)
+@@ -98,17 +99,17 @@ void ompl::binding::base::initSpaces_RealVectorStateSpace(nb::module_ &m)
+                 }
+ 
+                 // Extract stop (required)
+-                ssize_t stop = nb::cast<ssize_t>(slice.attr("stop"));
++                std::ptrdiff_t stop = nb::cast<std::ptrdiff_t>(slice.attr("stop"));
+ 
+                 // Extract start (default 0)
+-                ssize_t start = 0;
++                std::ptrdiff_t start = 0;
+                 if (!slice.attr("start").is_none())
+-                    start = nb::cast<ssize_t>(slice.attr("start"));
++                    start = nb::cast<std::ptrdiff_t>(slice.attr("start"));
+ 
+                 // Extract step (default 1)
+-                ssize_t step = 1;
++                std::ptrdiff_t step = 1;
+                 if (!slice.attr("step").is_none())
+-                    step = nb::cast<ssize_t>(slice.attr("step"));
++                    step = nb::cast<std::ptrdiff_t>(slice.attr("step"));
+ 
+                 // Reject negative or zero step
+                 if (step <= 0)
+diff --git a/osqp_vendor/CMakeLists.txt b/osqp_vendor/CMakeLists.txt
+index b17c512..c8b8033 100644
+--- a/osqp_vendor/CMakeLists.txt
++++ b/osqp_vendor/CMakeLists.txt
+@@ -14,6 +14,8 @@ macro(build_osqp)
+   set(git_tag "v0.6.2")
+   set(extra_cmake_args)
+ 
++  find_package(Git REQUIRED)
++
+   get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+   if(NOT multi_config AND DEFINED CMAKE_BUILD_TYPE)
+     list(APPEND extra_cmake_args -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE})
+@@ -27,6 +29,9 @@ macro(build_osqp)
+     TIMEOUT 60
+     # Suppress git update due to https://gitlab.kitware.com/cmake/cmake/-/issues/16419
+     UPDATE_COMMAND ""
++    PATCH_COMMAND
++      ${GIT_EXECUTABLE} apply --whitespace=nowarn
++      ${CMAKE_CURRENT_SOURCE_DIR}/cmake/osqp-v0.6.2-windows.patch
+     CMAKE_ARGS
+       -DCMAKE_INSTALL_PREFIX=${CMAKE_CURRENT_BINARY_DIR}/osqp_install
+       ${extra_cmake_args}
+diff --git a/osqp_vendor/cmake/osqp-v0.6.2-windows.patch b/osqp_vendor/cmake/osqp-v0.6.2-windows.patch
+new file mode 100644
+index 0000000..4efc134
+--- /dev/null
++++ b/osqp_vendor/cmake/osqp-v0.6.2-windows.patch
+@@ -0,0 +1,28 @@
++diff --git a/CMakeLists.txt b/CMakeLists.txt
++--- a/CMakeLists.txt
+++++ b/CMakeLists.txt
++@@ -260,6 +260,12 @@ endif (R_LANG)
++ 
++ # Add linear system solvers cumulative library
++ add_subdirectory(lin_sys)
+++if(WIN32 AND TARGET qdldl)
+++    # Keep the DLL import library distinct from qdldlstatic's qdldl.lib.
+++    set_target_properties(qdldl PROPERTIES
+++        ARCHIVE_OUTPUT_NAME qdldl_dll
+++        WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
+++endif()
++ 
++ # Static library
++ add_library (osqpstatic STATIC ${osqp_src} ${osqp_headers} ${linsys_solvers})
++@@ -305,6 +311,11 @@ if (NOT PYTHON AND NOT MATLAB AND NOT R_LANG AND NOT EMBEDDED)
++     # NB: Add all the linear system solvers here
++     add_library (osqp SHARED ${osqp_src} ${osqp_headers} ${linsys_solvers})
++ 
+++    # Keep the DLL import library distinct from osqpstatic's osqp.lib.
+++    set_target_properties(osqp PROPERTIES
+++        ARCHIVE_OUTPUT_NAME osqp_dll
+++        WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
+++
++     # Include directories for linear system solvers
++     target_include_directories(osqp PRIVATE ${linsys_solvers_includes})
++ 
+diff --git a/pointcloud_to_laserscan/src/pointcloud_to_laserscan_node.cpp b/pointcloud_to_laserscan/src/pointcloud_to_laserscan_node.cpp
+index a2e60e6..5bc29e9 100644
+--- a/pointcloud_to_laserscan/src/pointcloud_to_laserscan_node.cpp
++++ b/pointcloud_to_laserscan/src/pointcloud_to_laserscan_node.cpp
+@@ -44,6 +44,7 @@
+ #include <functional>
+ #include <limits>
+ #include <memory>
++#include <numbers>
+ #include <string>
+ #include <thread>
+ #include <utility>
+@@ -66,9 +67,9 @@ PointCloudToLaserScanNode::PointCloudToLaserScanNode(const rclcpp::NodeOptions &
+     "queue_size", static_cast<int>(std::thread::hardware_concurrency()));
+   min_height_ = this->declare_parameter("min_height", std::numeric_limits<double>::min());
+   max_height_ = this->declare_parameter("max_height", std::numeric_limits<double>::max());
+-  angle_min_ = this->declare_parameter("angle_min", -M_PI);
+-  angle_max_ = this->declare_parameter("angle_max", M_PI);
+-  angle_increment_ = this->declare_parameter("angle_increment", M_PI / 180.0);
++  angle_min_ = this->declare_parameter("angle_min", -std::numbers::pi);
++  angle_max_ = this->declare_parameter("angle_max", std::numbers::pi);
++  angle_increment_ = this->declare_parameter("angle_increment", std::numbers::pi / 180.0);
+   scan_time_ = this->declare_parameter("scan_time", 1.0 / 30.0);
+   range_min_ = this->declare_parameter("range_min", 0.0);
+   range_max_ = this->declare_parameter("range_max", std::numeric_limits<double>::max());
+
+diff --git a/robot_localization/CMakeLists.txt b/robot_localization/CMakeLists.txt
+index 016d09d..80c0448 100644
+--- a/robot_localization/CMakeLists.txt
++++ b/robot_localization/CMakeLists.txt
+@@ -72,6 +72,10 @@ add_library(
+   src/ros_filter.cpp
+   src/ros_filter_utilities.cpp
+   src/ros_robot_localization_listener.cpp)
++if(MSVC)
++  target_compile_options(${library_name} PRIVATE /bigobj)
++  set_target_properties(${library_name} PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
++endif()
+ target_include_directories(${library_name} PUBLIC
+   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+   "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>"
+
+diff --git a/sdformat_urdf/sdformat_urdf/src/sdformat_urdf_plugin.cpp b/sdformat_urdf/sdformat_urdf/src/sdformat_urdf_plugin.cpp
+index d9205b3..65e9710 100644
+--- a/sdformat_urdf/sdformat_urdf/src/sdformat_urdf_plugin.cpp
++++ b/sdformat_urdf/sdformat_urdf/src/sdformat_urdf_plugin.cpp
+@@ -15,7 +15,7 @@
+ #include <rcutils/logging_macros.h>
+ #include <tinyxml2.h>
+ #include <urdf_world/types.h>
+-#include <urdf_parser_plugin/parser.h>
++#include <urdf_parser_plugin/parser.hpp>
+ 
+ #include <limits>
+ #include <string>
+
+diff --git a/navigation2/nav2_map_server/CMakeLists.txt b/navigation2/nav2_map_server/CMakeLists.txt
+index 4f199df..de96af3 100644
+--- a/navigation2/nav2_map_server/CMakeLists.txt
++++ b/navigation2/nav2_map_server/CMakeLists.txt
+@@ -12,7 +12,6 @@ find_package(nav_msgs REQUIRED)
+ find_package(nav2_common REQUIRED)
+ find_package(nav2_msgs REQUIRED)
+ find_package(nav2_util REQUIRED)
+-find_package(PkgConfig REQUIRED)
+ find_package(rclcpp REQUIRED)
+ find_package(rclcpp_components REQUIRED)
+ find_package(rclcpp_lifecycle REQUIRED)
+@@ -24,7 +23,12 @@ find_package(yaml_cpp_vendor REQUIRED)
+ find_package(yaml-cpp REQUIRED)
+ find_package(Eigen3 REQUIRED)
+ 
+-pkg_search_module(UUID REQUIRED uuid)
++if(UNIX AND NOT APPLE)
++  find_package(PkgConfig REQUIRED)
++  pkg_search_module(UUID REQUIRED uuid)
++elseif(WIN32)
++  set(UUID_PRIVATE_LIBRARIES Rpcrt4.lib)
++endif()
+ 
+ nav2_package()
+ 
+@@ -110,6 +114,9 @@ target_link_libraries(${vo_library_name} PUBLIC
+   tf2_ros::tf2_ros
+   ${UUID_LIBRARIES}
+ )
++if(UUID_PRIVATE_LIBRARIES)
++  target_link_libraries(${vo_library_name} PRIVATE ${UUID_PRIVATE_LIBRARIES})
++endif()
+ target_link_libraries(${library_name} PRIVATE
+   lifecycle_msgs::lifecycle_msgs
+   rclcpp_components::component
+diff --git a/navigation2/nav2_map_server/include/nav2_map_server/vector_object_utils.hpp b/navigation2/nav2_map_server/include/nav2_map_server/vector_object_utils.hpp
+index f478f71..6b533ef 100644
+--- a/navigation2/nav2_map_server/include/nav2_map_server/vector_object_utils.hpp
++++ b/navigation2/nav2_map_server/include/nav2_map_server/vector_object_utils.hpp
+@@ -15,7 +15,9 @@
+ #ifndef NAV2_MAP_SERVER__VECTOR_OBJECT_UTILS_HPP_
+ #define NAV2_MAP_SERVER__VECTOR_OBJECT_UTILS_HPP_
+ 
++#ifndef _WIN32
+ #include <uuid/uuid.h>
++#endif
+ #include <stdexcept>
+ #include <string>
+ 
+@@ -38,9 +40,23 @@ namespace nav2_map_server
+  */
+ inline std::string unparseUUID(const unsigned char * uuid)
+ {
++#ifdef _WIN32
++  constexpr char hex[] = "0123456789abcdef";
++  std::string uuid_str;
++  uuid_str.reserve(36);
++  for (size_t i = 0; i < 16; ++i) {
++    if (i == 4 || i == 6 || i == 8 || i == 10) {
++      uuid_str.push_back('-');
++    }
++    uuid_str.push_back(hex[uuid[i] >> 4]);
++    uuid_str.push_back(hex[uuid[i] & 0x0f]);
++  }
++  return uuid_str;
++#else
+   char uuid_str[37];
+   uuid_unparse(uuid, uuid_str);
+   return std::string(uuid_str);
++#endif
+ }
+ 
+ // ---------- Working with shapes' overlays ----------
+diff --git a/navigation2/nav2_map_server/src/vo_server/vector_object_shapes.cpp b/navigation2/nav2_map_server/src/vo_server/vector_object_shapes.cpp
+index af85a42..416cabbd 100644
+--- a/navigation2/nav2_map_server/src/vo_server/vector_object_shapes.cpp
++++ b/navigation2/nav2_map_server/src/vo_server/vector_object_shapes.cpp
+@@ -14,7 +14,12 @@
+ 
+ #include "nav2_map_server/vector_object_shapes.hpp"
+ 
++#ifdef _WIN32
++#include <Rpc.h>
++#else
+ #include <uuid/uuid.h>
++#endif
++#include <algorithm>
+ #include <cmath>
+ #include <exception>
+ #include <limits>
+@@ -33,6 +38,71 @@
+ namespace nav2_map_server
+ {
+ 
++namespace
++{
++
++#ifdef _WIN32
++void copyWindowsUUID(const UUID & uuid, unsigned char * output)
++{
++  output[0] = static_cast<unsigned char>(uuid.Data1 >> 24);
++  output[1] = static_cast<unsigned char>(uuid.Data1 >> 16);
++  output[2] = static_cast<unsigned char>(uuid.Data1 >> 8);
++  output[3] = static_cast<unsigned char>(uuid.Data1);
++  output[4] = static_cast<unsigned char>(uuid.Data2 >> 8);
++  output[5] = static_cast<unsigned char>(uuid.Data2);
++  output[6] = static_cast<unsigned char>(uuid.Data3 >> 8);
++  output[7] = static_cast<unsigned char>(uuid.Data3);
++  std::copy_n(uuid.Data4, 8, output + 8);
++}
++#endif
++
++bool parseUUID(const std::string & uuid_string, unsigned char * output)
++{
++#ifdef _WIN32
++  UUID uuid;
++  const auto status = UuidFromStringA(
++    reinterpret_cast<RPC_CSTR>(const_cast<char *>(uuid_string.c_str())), &uuid);
++  if (status != RPC_S_OK) {
++    return false;
++  }
++  copyWindowsUUID(uuid, output);
++  return true;
++#else
++  return uuid_parse(uuid_string.c_str(), output) == 0;
++#endif
++}
++
++void generateUUID(unsigned char * output)
++{
++#ifdef _WIN32
++  UUID uuid;
++  UuidCreate(&uuid);
++  copyWindowsUUID(uuid, output);
++#else
++  uuid_generate(output);
++#endif
++}
++
++bool isNullUUID(const unsigned char * uuid)
++{
++#ifdef _WIN32
++  return std::all_of(uuid, uuid + 16, [](unsigned char value) {return value == 0;});
++#else
++  return uuid_is_null(uuid) != 0;
++#endif
++}
++
++bool compareUUID(const unsigned char * lhs, const unsigned char * rhs)
++{
++#ifdef _WIN32
++  return std::equal(lhs, lhs + 16, rhs);
++#else
++  return uuid_compare(lhs, rhs) == 0;
++#endif
++}
++
++}  // namespace
++
+ // ---------- Shape ----------
+ 
+ Shape::Shape(const nav2::LifecycleNode::WeakPtr & node)
+@@ -58,7 +128,7 @@ bool Shape::obtainShapeUUID(const std::string & shape_name, unsigned char * out_
+     // Try to get shape UUID from ROS-parameters
+     std::string uuid_str = nav2::declare_or_get_parameter<std::string>(
+       node, shape_name + ".uuid");
+-    if (uuid_parse(uuid_str.c_str(), out_uuid) != 0) {
++    if (!parseUUID(uuid_str, out_uuid)) {
+       RCLCPP_ERROR(
+         node->get_logger(),
+         "[%s] Can not parse UUID string for shape: %s",
+@@ -67,14 +137,13 @@ bool Shape::obtainShapeUUID(const std::string & shape_name, unsigned char * out_
+     }
+   } catch (const std::exception &) {
+     // If no UUID was specified, generate a new one
+-    uuid_generate(out_uuid);
++    generateUUID(out_uuid);
+ 
+-    char uuid_str[37];
+-    uuid_unparse(out_uuid, uuid_str);
++    const auto uuid_str = unparseUUID(out_uuid);
+     RCLCPP_INFO(
+       node->get_logger(),
+       "[%s] No UUID is specified for shape. Generating a new one: %s",
+-      shape_name.c_str(), uuid_str);
++      shape_name.c_str(), uuid_str.c_str());
+   }
+ 
+   return true;
+@@ -106,7 +175,7 @@ std::string Polygon::getUUID() const
+ 
+ bool Polygon::isUUID(const unsigned char * uuid) const
+ {
+-  return uuid_compare(params_->uuid.uuid.data(), uuid) == 0;
++  return compareUUID(params_->uuid.uuid.data(), uuid);
+ }
+ 
+ bool Polygon::isFill() const
+@@ -190,8 +259,8 @@ bool Polygon::setParams(const nav2_msgs::msg::PolygonObject::SharedPtr params)
+   polygon_->points = params_->points;
+ 
+   // If no UUID was specified, generate a new one
+-  if (uuid_is_null(params_->uuid.uuid.data())) {
+-    uuid_generate(params_->uuid.uuid.data());
++  if (isNullUUID(params_->uuid.uuid.data())) {
++    generateUUID(params_->uuid.uuid.data());
+   }
+ 
+   return checkConsistency();
+@@ -320,7 +389,7 @@ std::string Circle::getUUID() const
+ 
+ bool Circle::isUUID(const unsigned char * uuid) const
+ {
+-  return uuid_compare(params_->uuid.uuid.data(), uuid) == 0;
++  return compareUUID(params_->uuid.uuid.data(), uuid);
+ }
+ 
+ bool Circle::isFill() const
+@@ -403,8 +472,8 @@ bool Circle::setParams(const nav2_msgs::msg::CircleObject::SharedPtr params)
+   *center_ = params_->center;
+ 
+   // If no UUID was specified, generate a new one
+-  if (uuid_is_null(params_->uuid.uuid.data())) {
+-    uuid_generate(params_->uuid.uuid.data());
++  if (isNullUUID(params_->uuid.uuid.data())) {
++    generateUUID(params_->uuid.uuid.data());
+   }
+ 
+   return checkConsistency();
+diff --git a/navigation2/nav2_map_server/test/unit/test_vector_object_shapes.cpp b/navigation2/nav2_map_server/test/unit/test_vector_object_shapes.cpp
+index 40c1928..d396f563 100644
+--- a/navigation2/nav2_map_server/test/unit/test_vector_object_shapes.cpp
++++ b/navigation2/nav2_map_server/test/unit/test_vector_object_shapes.cpp
+@@ -42,7 +42,7 @@ static const char CIRCLE_NAME[]{"Circle"};
+ static const char GLOBAL_FRAME_ID[]{"map"};
+ static const char SHAPE_FRAME_ID[]{"shape"};
+ static double FRAME_SHIFT = 0.1;
+-static std::vector<double> POINTS{1.0, 1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -1.0};
++static std::vector<double> POLYGON_POINTS{1.0, 1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -1.0};
+ static std::vector<double> CENTER{0.0, 0.0};
+ 
+ class PolygonWrapper : public nav2_map_server::Polygon
+@@ -158,9 +158,9 @@ void Tester::setPolygonParams(const std::string & uuid)
+     rclcpp::Parameter(polygon_name + ".value", nav2_util::OCC_GRID_OCCUPIED));
+ 
+   node_->declare_parameter(
+-    polygon_name + ".points", rclcpp::ParameterValue(POINTS));
++    polygon_name + ".points", rclcpp::ParameterValue(POLYGON_POINTS));
+   node_->set_parameter(
+-    rclcpp::Parameter(polygon_name + ".points", POINTS));
++    rclcpp::Parameter(polygon_name + ".points", POLYGON_POINTS));
+ 
+   if (!uuid.empty()) {
+     node_->declare_parameter(
+@@ -395,6 +395,19 @@ TEST_F(Tester, testPolygonObtainParams)
+   ASSERT_EQ(polygon_->getUUID(), "01010101-0101-0101-0101-010101010101");
+ }
+ 
++TEST_F(Tester, testAsymmetricUUIDRoundTrip)
++{
++  const std::string uuid{"00112233-4455-6677-8899-aabbccddeeff"};
++  const std::array<unsigned char, 16> expected_uuid{
++    0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
++    0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff};
++
++  setPolygonParams(uuid);
++  ASSERT_TRUE(polygon_->obtainParams(POLYGON_NAME));
++  EXPECT_EQ(polygon_->getUUID(), uuid);
++  EXPECT_EQ(polygon_->getParams()->uuid.uuid, expected_uuid);
++}
++
+ TEST_F(Tester, testPolygonObtainIncorrectParams)
+ {
+   // Setting polygon parameters w/o points
+@@ -431,7 +444,7 @@ TEST_F(Tester, testPolygonObtainIncorrectParams)
+     rclcpp::Parameter(polygon_name + ".points", std::vector{1.0, 2.0, 3.0}));
+   ASSERT_FALSE(polygon_->obtainParams(polygon_name));
+   node_->set_parameter(
+-    rclcpp::Parameter(polygon_name + ".points", POINTS));
++    rclcpp::Parameter(polygon_name + ".points", POLYGON_POINTS));
+ 
+   // Setting incorrect UUID
+   node_->declare_parameter(
+diff --git a/navigation2/nav2_costmap_2d/CMakeLists.txt b/navigation2/nav2_costmap_2d/CMakeLists.txt
+index 3edd2cd..f20b151 100644
+--- a/navigation2/nav2_costmap_2d/CMakeLists.txt
++++ b/navigation2/nav2_costmap_2d/CMakeLists.txt
+@@ -109,7 +109,9 @@ if(ENABLE_OPENMP)
+   target_compile_options(layers PRIVATE -fopenmp)
+ else()
+   message(STATUS "OpenMP DISABLED for nav2_costmap_2d layers")
+-  target_compile_options(layers PRIVATE -Wno-unknown-pragmas)
++  if(NOT MSVC)
++    target_compile_options(layers PRIVATE -Wno-unknown-pragmas)
++  endif()
+ endif()
+ 
+ target_link_libraries(layers PRIVATE
+diff --git a/navigation2/nav2_behavior_tree/include/nav2_behavior_tree/bt_action_server_impl.hpp b/navigation2/nav2_behavior_tree/include/nav2_behavior_tree/bt_action_server_impl.hpp
+index af5cf2a..9e1b0da 100644
+--- a/navigation2/nav2_behavior_tree/include/nav2_behavior_tree/bt_action_server_impl.hpp
++++ b/navigation2/nav2_behavior_tree/include/nav2_behavior_tree/bt_action_server_impl.hpp
+@@ -365,7 +365,7 @@ bool BtActionServer<ActionT, NodeT>::loadBehaviorTree(const std::string & bt_xml
+ 
+     for (auto & subtree : tree_.subtrees) {
+       auto & blackboard = subtree->blackboard;
+-      blackboard->template set("node", client_node_);
++      blackboard->set("node", client_node_);
+       blackboard->template set<std::chrono::milliseconds>("server_timeout",
+           default_server_timeout_);
+       blackboard->template set<std::chrono::milliseconds>("cancel_timeout",
+diff --git a/navigation2/nav2_ros_common/include/nav2_ros_common/node_utils.hpp b/navigation2/nav2_ros_common/include/nav2_ros_common/node_utils.hpp
+index 333c598..2b5c26a 100644
+--- a/navigation2/nav2_ros_common/include/nav2_ros_common/node_utils.hpp
++++ b/navigation2/nav2_ros_common/include/nav2_ros_common/node_utils.hpp
+@@ -35,6 +35,15 @@
+   #include <pthread.h>
+   #include <mach/mach.h>
+   #include <mach/thread_policy.h>
++#elif defined(_WIN32)
++  #ifndef NOMINMAX
++    #define NOMINMAX
++  #endif
++  #include <windows.h>
++  // Do not leak the Windows macro into DiagnosticStatus::ERROR consumers.
++  #ifdef ERROR
++    #undef ERROR
++  #endif
+ #else
+   #include <sched.h>
+   #include <errno.h>
+@@ -377,6 +382,14 @@ inline void setSoftRealTimePriority()
+       std::to_string(result);
+     throw std::runtime_error(errmsg);
+   }
++#elif defined(_WIN32)
++  // Windows: Raise only the current thread one level above its normal priority
++  // within the existing process priority class.
++  if (!SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL)) {
++    throw std::runtime_error(
++            "Failed to set soft real-time thread priority on Windows. Error: " +
++            std::to_string(GetLastError()));
++  }
+ #else
+   // Linux: True real-time scheduling (requires privileges)
+   sched_param sch;
+diff --git a/navigation2/nav2_ros_common/include/nav2_ros_common/validate_messages.hpp b/navigation2/nav2_ros_common/include/nav2_ros_common/validate_messages.hpp
+index 1c4233f..7139f0f 100644
+--- a/navigation2/nav2_ros_common/include/nav2_ros_common/validate_messages.hpp
++++ b/navigation2/nav2_ros_common/include/nav2_ros_common/validate_messages.hpp
+@@ -19,6 +19,7 @@
+ #include <array>
+ #include <cmath>
+ #include <iostream>
++#include <limits>
+ 
+ #include "nav_msgs/msg/occupancy_grid.hpp"
+ #include "nav_msgs/msg/odometry.hpp"
+@@ -84,10 +85,10 @@ bool validateMsg(const std::array<double, N> & msg)
+   return true;
+ }
+ 
+-const int NSEC_PER_SEC = 1e9;  // 1 second = 1e9 nanosecond
++constexpr int NANOSECONDS_PER_SECOND = 1e9;
+ bool validateMsg(const builtin_interfaces::msg::Time & msg)
+ {
+-  if (msg.nanosec >= NSEC_PER_SEC) {
++  if (msg.nanosec >= NANOSECONDS_PER_SECOND) {
+     return false;                                      // invalid nanosec-stamp
+   }
+   return true;
+@@ -188,11 +189,13 @@ bool validateMsg(const nav_msgs::msg::OccupancyGrid & msg)
+     return false;
+   }
+ 
+-  uint32_t num_cells;
+-  if (__builtin_mul_overflow(msg.info.width, msg.info.height, &num_cells)) {
++  if (msg.info.width != 0 &&
++    msg.info.height > std::numeric_limits<uint32_t>::max() / msg.info.width)
++  {
+     // avoid overflow msg.info.width * msg.info.height in nav2_amcl::convertMap()
+     return false;
+   }
++  const uint32_t num_cells = msg.info.width * msg.info.height;
+ 
+   // check logic
+   if (msg.data.size() != static_cast<size_t>(num_cells)) {
+@@ -223,8 +226,9 @@ bool validateMsg(const map_msgs::msg::OccupancyGridUpdate & msg)
+     return false;
+   }
+ 
+-  uint32_t num_cells;
+-  if (__builtin_mul_overflow(msg.width, msg.height, &num_cells)) {
++  if (msg.width != 0 &&
++    msg.height > std::numeric_limits<uint32_t>::max() / msg.width)
++  {
+     // avoid overflow msg.width * msg.height in StaticLayer::incomingUpdate()
+     return false;
+   }
+diff --git a/moveit/moveit_setup_assistant/moveit_setup_core_plugins/src/configuration_files_widget.cpp b/moveit/moveit_setup_assistant/moveit_setup_core_plugins/src/configuration_files_widget.cpp
+index 9e4c3484a..9173602eb 100644
+--- a/moveit/moveit_setup_assistant/moveit_setup_core_plugins/src/configuration_files_widget.cpp
++++ b/moveit/moveit_setup_assistant/moveit_setup_core_plugins/src/configuration_files_widget.cpp
+@@ -482,7 +482,7 @@ bool ConfigurationFilesWidget::generatePackage()
+                             QString("Failed to generate folder or file: '")
+                                 .append(gen_file->getRelativePath().string().c_str())
+                                 .append("' at location:\n")
+-                                .append(absolute_path.c_str()));
++                                .append(absolute_path.string().c_str()));
+       return false;
+     }
+     updateProgress();  // Increment and update GUI
+diff --git a/moveit/moveit_setup_assistant/moveit_setup_core_plugins/src/start_screen_widget.cpp b/moveit/moveit_setup_assistant/moveit_setup_core_plugins/src/start_screen_widget.cpp
+index edd73eb3c..094b36b24 100644
+--- a/moveit/moveit_setup_assistant/moveit_setup_core_plugins/src/start_screen_widget.cpp
++++ b/moveit/moveit_setup_assistant/moveit_setup_core_plugins/src/start_screen_widget.cpp
+@@ -79,7 +79,7 @@ void StartScreenWidget::onInit()
+   right_image_label_ = new QLabel(this);
+   auto image_path = getSharePath("moveit_setup_assistant") / "resources/MoveIt_Setup_Assistant2.png";
+ 
+-  if (right_image_->load(image_path.c_str()))
++  if (right_image_->load(image_path.string().c_str()))
+   {
+     right_image_label_->setPixmap(QPixmap::fromImage(*right_image_));
+     right_image_label_->setMinimumHeight(384);  // size of right_image_label_
+@@ -388,7 +388,7 @@ bool StartScreenWidget::loadNewFiles()
+   if (!std::filesystem::is_regular_file(urdf_path))
+   {
+     QMessageBox::warning(this, "Error Loading Files",
+-                         QString("Unable to locate the URDF file: ").append(urdf_path.c_str()));
++                         QString("Unable to locate the URDF file: ").append(urdf_path.string().c_str()));
+     return false;
+   }
+ 
+diff --git a/moveit/moveit_setup_assistant/moveit_setup_framework/CMakeLists.txt b/moveit/moveit_setup_assistant/moveit_setup_framework/CMakeLists.txt
+index 3e3d417fb..3b469188f 100644
+--- a/moveit/moveit_setup_assistant/moveit_setup_framework/CMakeLists.txt
++++ b/moveit/moveit_setup_assistant/moveit_setup_framework/CMakeLists.txt
+@@ -43,9 +43,12 @@ add_library(
+   src/utilities.cpp
+   src/xml_syntax_highlighter.cpp
+   ${MOC_FILES})
++include(GenerateExportHeader)
++generate_export_header(moveit_setup_framework)
+ target_include_directories(
+   moveit_setup_framework
+   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
++         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+          $<INSTALL_INTERFACE:include/moveit_setup_framework>)
+ ament_target_dependencies(
+   moveit_setup_framework
+@@ -63,6 +66,8 @@ ament_target_dependencies(
+   urdf)
+ 
+ install(DIRECTORY include/ DESTINATION include/moveit_setup_framework)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/moveit_setup_framework_export.h
++        DESTINATION include/moveit_setup_framework)
+ install(FILES moveit_setup_framework_plugins.xml
+         DESTINATION share/moveit_setup_framework)
+ 
+diff --git a/moveit/moveit_setup_assistant/moveit_setup_framework/include/moveit_setup_framework/qt/setup_step_widget.hpp b/moveit/moveit_setup_assistant/moveit_setup_framework/include/moveit_setup_framework/qt/setup_step_widget.hpp
+index f32e7b5ad..da9043067 100644
+--- a/moveit/moveit_setup_assistant/moveit_setup_framework/include/moveit_setup_framework/qt/setup_step_widget.hpp
++++ b/moveit/moveit_setup_assistant/moveit_setup_framework/include/moveit_setup_framework/qt/setup_step_widget.hpp
+@@ -38,6 +38,7 @@
+ #include <rclcpp/node.hpp>
+ #include <moveit_setup_framework/setup_step.hpp>
+ #include <moveit_setup_framework/qt/rviz_panel.hpp>
++#include <moveit_setup_framework_export.h>
+ #include <QWidget>
+ 
+ namespace moveit_setup
+@@ -45,7 +46,7 @@ namespace moveit_setup
+ /**
+  * @brief The GUI code for one SetupStep
+  */
+-class SetupStepWidget : public QWidget
++class MOVEIT_SETUP_FRAMEWORK_EXPORT SetupStepWidget : public QWidget
+ {
+   Q_OBJECT
+ public:
+diff --git a/moveit/moveit_setup_assistant/moveit_setup_framework/include/moveit_setup_framework/templates.hpp b/moveit/moveit_setup_assistant/moveit_setup_framework/include/moveit_setup_framework/templates.hpp
+index 1555eee16..e46b826b8 100644
+--- a/moveit/moveit_setup_assistant/moveit_setup_framework/include/moveit_setup_framework/templates.hpp
++++ b/moveit/moveit_setup_assistant/moveit_setup_framework/include/moveit_setup_framework/templates.hpp
+@@ -36,6 +36,7 @@
+ #pragma once
+ 
+ #include <moveit_setup_framework/generated_file.hpp>
++#include <moveit_setup_framework_export.h>
+ #include <string>
+ 
+ namespace moveit_setup
+@@ -56,7 +57,7 @@ struct TemplateVariable
+ /**
+  * @brief Specialization of GeneratedFile for generating a text file from a template
+  */
+-class TemplatedGeneratedFile : public GeneratedFile
++class MOVEIT_SETUP_FRAMEWORK_EXPORT TemplatedGeneratedFile : public GeneratedFile
+ {
+ public:
+   // Use same constructor

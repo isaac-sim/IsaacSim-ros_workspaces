@@ -1,11 +1,13 @@
-humble_ws/build
-humble_ws/install
-humble_ws/log
 jazzy_ws/build
 jazzy_ws/install
 jazzy_ws/log
+lyrical_ws/build
+lyrical_ws/install
+lyrical_ws/log
+lyrical_ws/.ros/
 build_ws/jazzy
-build_ws/humble
+build_ws/lyrical_ubuntu_24
+build_ws/lyrical_ubuntu_26
 .vscode/
 *.py[cod]
 __pycache__/

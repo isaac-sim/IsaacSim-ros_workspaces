@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
+    <xacro:arg name="initial_positions_file" default="$(find moveit_resources_panda_moveit_config)/config/initial_positions.yaml" />
+    <xacro:arg name="ros2_control_hardware_type" default="isaac" />
+
+    <!-- Import panda urdf file -->
+    <xacro:include filename="$(find moveit_resources_panda_description)/urdf/panda.urdf" />
+
+    <!-- Arm ros2_control only. Lyrical's joint_state_topic_hardware_interface provides the
+         backwards-compatible topic_based_ros2_control/TopicBasedSystem alias used by the pinned
+         Panda resources. The hand remains on the gripper_to_isaac bridge so its single command
+         joint plus mimic joint cannot produce mismatched JointState arrays on the Isaac command
+         topic. The bridge publishes gripper state on /joint_states and exposes the GripperCommand
+         action server. -->
+    <xacro:include filename="$(find moveit_resources_panda_moveit_config)/config/panda.ros2_control.xacro" />
+
+    <xacro:panda_ros2_control name="PandaFakeSystem" initial_positions_file="$(arg initial_positions_file)" ros2_control_hardware_type="$(arg ros2_control_hardware_type)"/>
+</robot>
