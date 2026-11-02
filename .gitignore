@@ -5,9 +5,7 @@ lyrical_ws/build
 lyrical_ws/install
 lyrical_ws/log
 lyrical_ws/.ros/
-build_ws/jazzy
-build_ws/lyrical_ubuntu_24
-build_ws/lyrical_ubuntu_26
+build_ws/*
 .vscode/
 *.py[cod]
 __pycache__/
