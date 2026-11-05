@@ -45,6 +45,7 @@ OGRE_PIN_PATCH_FILE = WORKSPACE_ROOT / "patches" / "ros2.ogre-pin.patch"
 RVIZ_VISUAL_TOOLS_QT5_PATCH_FILE = WORKSPACE_ROOT / "patches" / "ros2.rviz-visual-tools-qt5.patch"
 MOVEIT_BENCHMARKS_REGEX_PATCH_FILE = WORKSPACE_ROOT / "patches" / "ros2.moveit-benchmarks-regex.patch"
 AMENT_TARGET_DEPENDENCIES_COMPAT_FILE = WORKSPACE_ROOT / "patches" / "ros2.ament-target-dependencies-compat.cmake"
+WINDOWS_PYTHON_SYNC_COMPAT_FILE = WORKSPACE_ROOT / "patches" / "ros2.windows-python-sync.cmake"
 WINDOWS_AMENT_VENDOR_POWERSHELL_PATCH_FILE = WORKSPACE_ROOT / "patches" / "ros2.ament-vendor-powershell.patch"
 WINDOWS_PATCH_FILE = WORKSPACE_ROOT / "patches" / "ros2.windows-overlay.patch"
 PIXI_LOCK_FILE = WORKSPACE_ROOT / "pixi.lock"
@@ -848,6 +849,7 @@ def _expected_state(platform_key: str) -> dict[str, object]:
     cmake_compatibility = [AMENT_TARGET_DEPENDENCIES_COMPAT_FILE]
     if platform_key.startswith("windows-"):
         cmake_compatibility.append(WINDOWS_AMENT_VENDOR_POWERSHELL_PATCH_FILE)
+        cmake_compatibility.append(WINDOWS_PYTHON_SYNC_COMPAT_FILE)
 
     common: dict[str, object] = {
         "schema": _STATE_SCHEMA,
@@ -1269,6 +1271,9 @@ def _build_source_underlay(
     packages_skip.extend(_cuda_packages_to_skip(platform_key))
     packages_skip = list(dict.fromkeys(packages_skip))
 
+    cmake_includes = [AMENT_TARGET_DEPENDENCIES_COMPAT_FILE.resolve().as_posix()]
+    if platform_key.startswith("windows-"):
+        cmake_includes.append(WINDOWS_PYTHON_SYNC_COMPAT_FILE.resolve().as_posix())
     cmake_args = [
         "-DBUILD_TESTING=OFF",
         "-DOMPL_BUILD_DEMOS=OFF",
@@ -1279,15 +1284,20 @@ def _build_source_underlay(
         "-DCMAKE_CXX_STANDARD_REQUIRED=ON",
         "-DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON",
         "-DQT_DEFAULT_MAJOR_VERSION=5",
-        f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={AMENT_TARGET_DEPENDENCIES_COMPAT_FILE.resolve().as_posix()}",
+        f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={';'.join(cmake_includes)}",
         *python_cmake_args(),
     ]
     if platform_key.startswith("windows-"):
+        boilerplate_config_dir = INSTALL_ROOT / "lib" / "cmake" / "ros_industrial_cmake_boilerplate"
         cmake_args[:0] = [
             "-G",
             "Ninja",
             "-DCMAKE_BUILD_TYPE=Release",
             "-DOMPL_BUILD_VAMP=OFF",
+            # stomp finds this helper before project(). Limit the hint to that
+            # package: a global CMAKE_PREFIX_PATH leaks into vendor builds and
+            # shadows bundled dependencies, such as gz-tools' Backward library.
+            f"-Dros_industrial_cmake_boilerplate_DIR={boilerplate_config_dir.as_posix()}",
         ]
     else:
         # conda-forge provides LTTng UST but not liblttng-ctl. Keep tracing

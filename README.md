@@ -28,4 +28,4 @@ with current Isaac Sim releases and include the CUDA ROSIDL buffer backend.
 
 ## Formatting
 
-Run `./format_code.sh` from the repository root. It installs pinned Black, isort, and clang-format packages into `.venv-format` on first use. Use `./format_code.sh --check` to verify formatting without modifying files.
+Run `./format_code.sh` on Linux/macOS or `.\format_code.bat` on Windows from the repository root, with Python 3.10 or newer installed. Both install the same pinned Black, isort, and clang-format packages into `.venv-format` on first use. Add `--check` to verify formatting without modifying files, or pass file/directory paths to limit the scope (for example, `.\format_code.bat --check lyrical_ws/tools`).
