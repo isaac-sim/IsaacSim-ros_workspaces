@@ -12,6 +12,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -32,6 +33,126 @@ class PythonCMakeArgsTest(unittest.TestCase):
         self.assertIn("-DPython3_EXECUTABLE=C:/pixi env/python.exe", arguments)
         self.assertIn("-DPython3_ROOT_DIR=C:/pixi env", arguments)
         self.assertNotIn("\\", "\n".join(arguments))
+
+
+@unittest.skipUnless(shutil.which("cmake") and shutil.which("ninja"), "requires CMake and Ninja")
+class WindowsCMakeCompatibilityTest(unittest.TestCase):
+    def _underlay_cmake_args(self, install_root: Path) -> list[str]:
+        with (
+            mock.patch.object(bootstrap_ros, "INSTALL_ROOT", install_root),
+            mock.patch.object(bootstrap_ros, "_require_tool", return_value="colcon"),
+            mock.patch.object(bootstrap_ros, "_require_underlay_output_roots"),
+            mock.patch.object(bootstrap_ros, "_ensure_windows_ament_vendor_powershell_backport"),
+            mock.patch.object(bootstrap_ros, "_ensure_windows_octomap_header_compatibility"),
+            mock.patch.object(bootstrap_ros, "_source_overrides", return_value=[]),
+            mock.patch.object(bootstrap_ros, "_run") as run,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            bootstrap_ros._build_source_underlay(
+                "windows-amd64",
+                bootstrap_ros.UNDERLAY_ROOT / "src",
+                bootstrap_ros.WINDOWS_PACKAGES_FILE,
+                {},
+                base_root=bootstrap_ros.WINDOWS_BASE_ROOT,
+            )
+        command = run.call_args.args[0]
+        return command[command.index("--cmake-args") + 1 :]
+
+    def _cmake(self, *arguments: str, environment: dict[str, str] | None = None) -> None:
+        result = subprocess.run([shutil.which("cmake"), *arguments], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_finds_dependency_before_project_without_colcon_prefix_hook(self) -> None:
+        with tempfile.TemporaryDirectory(dir=bootstrap_ros.WORKSPACE_ROOT) as temporary:
+            root = Path(temporary)
+            install_root = root / "merged install"
+            base_root = root / "base prefix"
+            for prefix, name in (
+                (install_root, "ros_industrial_cmake_boilerplate"),
+                (base_root, "base_dependency"),
+            ):
+                config = prefix / "lib" / "cmake" / name / f"{name}-config.cmake"
+                config.parent.mkdir(parents=True)
+                config.write_text(f"set({name}_FOUND TRUE)\n", encoding="utf-8")
+            source_root = root / "src"
+            source_root.mkdir()
+            (source_root / "CMakeLists.txt").write_text(
+                "cmake_minimum_required(VERSION 3.6)\n"
+                # stomp needs its metadata helper before its first project().
+                "find_package(ros_industrial_cmake_boilerplate REQUIRED CONFIG)\n"
+                # Keep the base/vendor prefixes supplied by environment hooks.
+                "find_package(base_dependency REQUIRED CONFIG)\n" "project(prefix_probe LANGUAGES NONE)\n",
+                encoding="utf-8",
+            )
+            environment = os.environ.copy()
+            environment["CMAKE_PREFIX_PATH"] = str(base_root)
+            self._cmake(
+                "-S",
+                str(source_root),
+                "-B",
+                str(root / "build"),
+                *self._underlay_cmake_args(install_root),
+                f"-DCMAKE_INSTALL_PREFIX={install_root.as_posix()}",
+                environment=environment,
+            )
+
+    def test_preserves_vendored_package_precedence(self) -> None:
+        with tempfile.TemporaryDirectory(dir=bootstrap_ros.WORKSPACE_ROOT) as temporary:
+            root = Path(temporary)
+            install_root = root / "merged install"
+            installed_config = install_root / "share" / "backward_ros" / "cmake" / "BackwardConfig.cmake"
+            installed_config.parent.mkdir(parents=True)
+            installed_config.write_text(
+                'message(FATAL_ERROR "Merged install prefix shadowed bundled Backward")\n', encoding="utf-8"
+            )
+            bundled_config = root / "src" / "Backward" / "BackwardConfig.cmake"
+            bundled_config.parent.mkdir(parents=True)
+            bundled_config.write_text("set(Backward_FOUND TRUE)\n", encoding="utf-8")
+            (root / "src" / "CMakeLists.txt").write_text(
+                "cmake_minimum_required(VERSION 3.20)\n" "project(vendor_probe LANGUAGES NONE)\n"
+                # Match gz-tools' bundled Backward selection.
+                'list(APPEND CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Backward")\n'
+                "find_package(Backward REQUIRED CONFIG)\n",
+                encoding="utf-8",
+            )
+            environment = os.environ.copy()
+            # Colcon may expose the merged prefix through environment hooks.
+            environment["CMAKE_PREFIX_PATH"] = str(install_root)
+            self._cmake(
+                "-S",
+                str(root / "src"),
+                "-B",
+                str(root / "build"),
+                *self._underlay_cmake_args(install_root),
+                f"-DCMAKE_INSTALL_PREFIX={(install_root / 'opt' / 'vendor_probe').as_posix()}",
+                environment=environment,
+            )
+
+    @unittest.skipUnless(os.name == "nt", "Windows typesupport copy ordering")
+    def test_python_sync_waits_for_all_typesupport_modules(self) -> None:
+        with tempfile.TemporaryDirectory(dir=bootstrap_ros.WORKSPACE_ROOT) as temporary:
+            root = Path(temporary)
+            (root / "CMakeLists.txt").write_text(
+                "cmake_minimum_required(VERSION 3.20)\n"
+                "project(sync_probe LANGUAGES NONE)\n"
+                'file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/generated")\n'
+                'file(WRITE "${CMAKE_BINARY_DIR}/generated/__init__.py" "")\n'
+                "foreach(impl IN ITEMS c fastrtps_c introspection_c)\n"
+                "  add_custom_target(messages_s__rosidl_typesupport_${impl}\n"
+                "    COMMAND ${CMAKE_COMMAND} -E touch\n"
+                '      "${CMAKE_BINARY_DIR}/generated/${impl}.pyd")\n'
+                "endforeach()\n"
+                # Only building the consumer must also build every producer.
+                "add_custom_target(ament_cmake_python_sync_messages\n"
+                "  COMMAND ${CMAKE_COMMAND} -E copy_directory\n"
+                '    "${CMAKE_BINARY_DIR}/generated" "${CMAKE_BINARY_DIR}/synced")\n',
+                encoding="utf-8",
+            )
+            build = root / "build"
+            self._cmake("-S", str(root), "-B", str(build), *self._underlay_cmake_args(root / "install"))
+            self._cmake("--build", str(build), "--target", "ament_cmake_python_sync_messages", "--parallel", "4")
+            for name in ("__init__.py", "c.pyd", "fastrtps_c.pyd", "introspection_c.pyd"):
+                self.assertTrue((build / "synced" / name).is_file(), f"sync ran before {name} was produced")
 
 
 class WindowsOctomapHeaderCompatibilityTest(unittest.TestCase):

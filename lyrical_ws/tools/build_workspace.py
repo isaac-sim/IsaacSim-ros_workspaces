@@ -17,6 +17,7 @@ from pathlib import Path
 
 from bootstrap_ros import (
     INSTALL_ROOT,
+    WINDOWS_PYTHON_SYNC_COMPAT_FILE,
     WORKSPACE_INSTALL_ROOT,
     WORKSPACE_OVERLAY_READY_FILE,
     WORKSPACE_OVERLAY_READY_TEXT,
@@ -231,7 +232,12 @@ def main(argv: list[str] | None = None) -> int:
             *python_cmake_args(),
         ]
         if os.name == "nt":
-            cmake_args[:0] = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"]
+            cmake_args[:0] = [
+                "-G",
+                "Ninja",
+                "-DCMAKE_BUILD_TYPE=Release",
+                f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={WINDOWS_PYTHON_SYNC_COMPAT_FILE.resolve().as_posix()}",
+            ]
 
         skipped_packages, overridden_packages, expected_overlay_packages = _local_underlay_package_policy(
             colcon,
