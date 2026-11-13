@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Use RoboStack Lyrical binaries with Python 3.12 on Linux x86_64, Linux aarch64,
+  and Windows x86_64. Pixi builds only local packages and requires a clean build
+  when switching from the source underlay. [Lyrical]
+- Install the published CUDA buffer backend on Linux x86_64 and aarch64,
+  requiring CUDA 13 driver compatibility; keep the buffer message package
+  on all three platforms. [Lyrical]
+- Remove the obsolete source-bootstrap scripts, source manifests, and
+  bootstrap-only compatibility patches. [Lyrical]
+- Follow Jazzy's direct Pixi/colcon workflow, removing custom build/activation
+  helpers and the separate package skip list. [Lyrical]
+
 ## [6.13.0] - 2026-10-29
 
 ### Added

@@ -8,10 +8,19 @@ When cloning this repository, both workspaces are downloaded. Depending on which
 
 ## Pixi workspaces
 
-The self-contained Pixi workflows are documented separately for
-[Jazzy](jazzy_ws/README_PIXI.md) and [Lyrical](lyrical_ws/README_PIXI.md). The
-Lyrical environment targets the Python 3.12 ABI used by current Isaac Sim
-releases on Linux x86_64, Linux aarch64, and Windows x86_64.
+The Pixi workflows are documented separately for [Jazzy](jazzy_ws/README_PIXI.md)
+and [Lyrical](lyrical_ws/README_PIXI.md). Both install RoboStack ROS packages
+with Python 3.12 for Linux x86_64, Linux aarch64, and Windows x86_64. The Lyrical
+build compiles only the local workspace packages; it no longer bootstraps a
+source ROS underlay. Existing Lyrical checkouts must run `pixi run clean` before
+their first RoboStack build.
+
+The Lyrical Pixi environment includes `rosidl_buffer` and its Python bindings,
+plus RoboStack's CUDA buffer backend on Linux x86_64 and aarch64. The published
+Linux CUDA packages require a CUDA 13-compatible NVIDIA driver (580 or newer).
+Windows includes the buffer message package and supports CPU buffer transport;
+the CUDA backend still requires an upstream Windows port. The Docker workflow
+below includes its own CUDA backend.
 
 ## Docker builds
 
@@ -28,4 +37,4 @@ with current Isaac Sim releases and include the CUDA ROSIDL buffer backend.
 
 ## Formatting
 
-Run `./format_code.sh` on Linux/macOS or `.\format_code.bat` on Windows from the repository root, with Python 3.10 or newer installed. Both install the same pinned Black, isort, and clang-format packages into `.venv-format` on first use. Add `--check` to verify formatting without modifying files, or pass file/directory paths to limit the scope (for example, `.\format_code.bat --check lyrical_ws/tools`).
+Run `./format_code.sh` on Linux/macOS or `.\format_code.bat` on Windows from the repository root, with Python 3.10 or newer installed. Both install the same pinned Black, isort, and clang-format packages into `.venv-format` on first use. Add `--check` to verify formatting without modifying files, or pass file/directory paths to limit the scope (for example, `.\format_code.bat --check lyrical_ws/src/isaac_tutorials`).

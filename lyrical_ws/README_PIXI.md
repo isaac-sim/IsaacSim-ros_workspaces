@@ -1,130 +1,146 @@
 # Pixi ROS 2 Lyrical workspace
 
-This workspace uses [Pixi](https://pixi.sh) to provide the Python 3.12 ABI,
-build tools, native dependencies, and runtime packages used by current Isaac
-Sim releases. It supports Linux x86_64, Linux aarch64, and Windows x86_64.
-
-Public RoboStack Lyrical packages currently use CPython 3.14, so this
-environment does not mix those packages into Isaac Sim's Python 3.12 process.
-Pixi instead creates a pinned Python 3.12 toolchain and the build task prepares
-a matching ROS underlay:
-
-- Linux imports the immutable source graph in `ros2.underlay.repos`, builds
-  the dependency closure selected by `ros2.underlay.packages`, and installs
-  it into `.ros/underlay/install`.
-- Windows verifies and relocates the official Lyrical Python 3.12 archive into
-  `.ros/underlay/base`, then builds the pinned feature and Qt 5 overlay from
-  `ros2.windows-overlay.repos` into `.ros/underlay/install`.
-
-The unified Qt 5 stack is intentional: Lyrical MoveIt 2.14 is Qt 5-only, so
-RViz, Nav2, MoveIt, and their Python bindings must use the same Qt ABI. Source
-manifests, package-selection lists, compatibility patches, scripts, and the
-Pixi lockfile are hashed into the bootstrap state.
+This workspace installs [RoboStack](https://robostack.github.io/) ROS 2 Lyrical
+packages with Python 3.12 through [Pixi](https://pixi.sh). The lockfile records
+dependencies for Linux x86_64, Linux aarch64, and Windows x86_64. The build task
+compiles the local packages in `src`; ROS itself comes from binary packages.
 
 ## Getting started
 
-On Windows, use an x64 Native Tools Command Prompt for Visual Studio 2022 and
-clone into a short path such as `C:\ros_ws`. Windows path-length limits can
-otherwise break source extraction or compilation.
+Install Pixi 0.72.0 or newer. On Windows, install Visual Studio 2022 C++ Build
+Tools and use an **x64 Native Tools Command Prompt for Visual Studio 2022**.
+Clone into a short path such as `C:\ros_ws`.
 
-### 1. Fetch submodules
+Linux requires a CUDA 13-compatible NVIDIA driver (580 or newer) for the
+published CUDA buffer packages. Pixi installs their CUDA 13.5 runtime;
+Torch retains its CUDA 12.8 wheel. A system CUDA toolkit is not needed.
 
-From the repository root:
+Start from a fresh terminal without another ROS environment sourced.
+From the repository root, initialize the submodules:
 
 ```bash
 git submodule update --init --recursive
 ```
 
-### 2. Install the locked environment
-
-From `lyrical_ws`:
+From `lyrical_ws`, install the locked environment and build:
 
 ```bash
-pixi install --frozen
-```
-
-If Pixi reports an unsupported lock-file version, update Pixi first with
-`pixi self-update`.
-
-### 3. Build
-
-```bash
+pixi install --locked
 pixi run build
 ```
 
-The first build takes substantially longer than later builds. Linux compiles
-the selected ROS source closure; Windows downloads the verified release archive
-and compiles its feature/Qt 5 overlay. A successful underlay is reused until
-one of its pinned inputs changes.
+The build uses packaged ROS control and statistics dependencies, ignoring their
+duplicate local sources. Those submodules remain available to the separate
+Docker workflow. The local MoveIt resource packages are built as intentional
+overrides to retain the tutorial assets.
 
-Native builds default to four parallel jobs to stay within standard CI memory
-limits. Set matching `CMAKE_BUILD_PARALLEL_LEVEL` and `MAKEFLAGS` job counts
-before running Pixi to override that default.
+Like Jazzy, the build task calls colcon directly. Lyrical builds packages
+sequentially with four compilation jobs; its build settings and source
+exclusions are in `pixi.toml`.
 
-You can prepare only the ROS underlay with:
+## Migrating an existing source-underlay checkout
 
-```bash
-pixi run bootstrap-ros
-```
-
-To validate all bootstrap inputs and report whether an existing underlay is
-current without changing it:
+Run these commands from a fresh terminal in `lyrical_ws`:
 
 ```bash
-pixi run bootstrap-ros --check
+pixi install --locked
+pixi run clean
+pixi run build
 ```
 
-To recreate a script-managed underlay explicitly:
+Cleaning removes the local `build`, `install`, and `log` directories.
+It is required because old CMake caches and installed binaries refer to the
+source underlay.
 
-```bash
-pixi run bootstrap-ros --force
-```
+The old source-bootstrap scripts, manifests, and bootstrap-only patches have
+been removed. The previous `.ros` directory is obsolete and can be deleted
+after migration. No source bootstrap is needed to run `ros2` after installing
+the RoboStack environment.
 
-### 4. Use the environment
+## Use the environment
+
+Enter a shell or prefix individual commands with `pixi run`:
 
 ```bash
 pixi shell
 ```
 
-The activation scripts source the ROS underlay and, after the first workspace
-build, `install/setup.bash` or `install/setup.bat`. They deliberately tolerate
-a clean checkout where neither prefix exists yet.
+RoboStack supplies the ROS environment. As in Jazzy, Pixi also sources the
+generated `install/setup.bash` on Linux or `install\setup.bat` on Windows.
+Before the first build, Pixi skips the missing script with a warning.
 
-Commands can also run without entering a shell:
+Set `isaac_sim_package_path` in the platform activation settings in
+`pixi.toml` to your Isaac Sim installation. Defaults are `~/isaacsim` on
+Linux and `C:\isaacsim` on Windows.
+
+Run these in separate terminals, leaving the Zenoh router running:
 
 ```bash
-pixi run ros2 topic list
 pixi run zenoh
 pixi run sim
+pixi run ros2 topic list
 ```
+
+## ROSIDL buffers and CUDA support
+
+The environment includes `rosidl_buffer`, `rosidl_buffer_py`, and
+`cuda_buffer_backend_msgs` on all three platforms. Linux x86_64 and aarch64
+also install `cuda_buffer` and `cuda_buffer_backend` from RoboStack.
+
+For CUDA buffer transport on Linux, activate Pixi and select Fast DDS:
+
+```bash
+pixi shell
+unset LD_PRELOAD
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ros2 run isaac_tutorials ros2_native_buffer_subscriber
+```
+
+Use the same Fast DDS settings in the publisher terminal. Run commands directly
+in these shells; another `pixi run` restores the default Zenoh preload. Add
+`--ros-args -p backend:=cpu` to the subscriber command to compare CPU transport.
+
+On Windows, select CPU buffer transport explicitly:
+
+```bash
+pixi run ros2 run isaac_tutorials ros2_native_buffer_subscriber --ros-args -p backend:=cpu
+```
+
+CUDA buffer sharing requires a GPU with CUDA virtual memory support and
+compatible publishers. The separate Docker workflow retains its CUDA backend
+build. Windows CUDA buffer support requires an upstream platform port;
+the core and backend packages are therefore Linux-only dependencies.
+
+## Tests and cleanup
+
+To build and run local ROS package tests:
+
+```bash
+pixi run build -DBUILD_TESTING=ON
+pixi run test
+pixi run colcon test-result --verbose
+```
+
+Use `pixi run clean` to remove local build artifacts. The installed Pixi
+environment remains available for the next build.
+
+The Windows build includes `patches/ros2.windows-python-sync.cmake` to order
+generated Python module copying after extension linking. No MoveIt patches
+or custom build/activation scripts are needed.
 
 ## Adding dependencies
 
-Add ordinary Conda or PyPI dependencies with `pixi add` or `pixi add --pypi`.
-For a ROS package, update the appropriate pinned source manifest and package
-selection file, add any required native library to `pixi.toml`, then
-regenerate `pixi.lock`:
+Place custom ROS packages under `src`. Add their dependencies to the manifest:
 
 ```bash
-pixi lock
+pixi add ros-lyrical-<package-name>
+pixi add <conda-package>
+pixi add --pypi <python-package>
 ```
 
-Do not add `ros-lyrical-*` packages from the public RoboStack channel to this
-environment: those packages currently require CPython 3.14.
-
-## Troubleshooting
-
-If a build was interrupted, rerun `pixi run build`; the bootstrap validates its
-state before reuse. Use `pixi run bootstrap-ros --force` when you intentionally
-want a clean ROS underlay.
-
-Use `pixi run clean` to remove only the workspace `build`, `install`, and `log`
-artifacts while retaining the validated Lyrical underlay for the next build.
-
-If `ros2` is not found, complete `pixi run build` first and run the command via
-Pixi or from `pixi shell`. The bootstrap discards inherited ROS prefixes before
-building the managed environment. It also disables Python's user site
-so packages in `~/.local` cannot override the locked environment.
+Keep `python = "3.12.*"` and all three target platforms when updating the
+lockfile with `pixi lock`. Verify native builds on each target separately;
+a lockfile resolving all platforms does not establish runtime compatibility.
 
 ## Learn more
 
