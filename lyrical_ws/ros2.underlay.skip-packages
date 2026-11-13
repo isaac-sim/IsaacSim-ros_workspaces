@@ -1,3 +1,0 @@
-# Optional source packages deliberately excluded from the supported runtime closure.
-# Pinocchio 4.1 requires urdfdom 6/tinyxml2 11, conflicting with this ROS toolchain.
-kinematics_interface_pinocchio
