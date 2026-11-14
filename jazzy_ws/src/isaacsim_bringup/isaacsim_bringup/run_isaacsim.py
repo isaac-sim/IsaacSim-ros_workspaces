@@ -271,10 +271,8 @@ class IsaacSimLauncherNode(Node):
                 print(f"Unsupported Isaac Sim version: {args.version}")
                 sys.exit(0)
 
-        is_pixi_environment = bool(os.environ.get("CONDA_PREFIX") or os.environ.get("PIXI_PROJECT_ROOT"))
         child_env = _create_isaac_sim_environment()
-        if sys.platform != "win32" and not is_pixi_environment:
-            child_env["ROS_DISTRO"] = args.ros_distro
+        child_env["ROS_DISTRO"] = args.ros_distro
 
         if args.use_internal_libs:
             if sys.platform == "win32":

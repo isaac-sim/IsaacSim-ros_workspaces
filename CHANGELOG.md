@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- `isaacsim_clearpath_nav2`: Added Nav2 support for the Isaac Sim Clearpath Dingo-D (DD100): single-robot and
+  hospital/office multi-robot launches, an Isaac Sim combined launch, the DD100 URDF and meshes, maps, and an
+  RViz configuration. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Added the `scan_topic_name`, `odom_topic`, `set_initial_pose`, `initial_pose_*`,
+  `use_rviz`, `rviz_config`, and `publish_robot_state` arguments to `clearpath_navigation.launch.xml`. The
+  defaults keep the previous behavior. [Jazzy, Lyrical]
+- `isaac_tutorials`: Added `rviz2/dd100_stereo.rviz`. [Jazzy, Lyrical]
+- Added the RoboStack `ros-lyrical-tf2-tools` package for `view_frames`. [Lyrical]
+
 ### Changed
 
 - Use RoboStack Lyrical binaries with Python 3.12 on Linux x86_64, Linux aarch64,
@@ -14,6 +25,22 @@
   bootstrap-only compatibility patches. [Lyrical]
 - Follow Jazzy's direct Pixi/colcon workflow, removing custom build/activation
   helpers and the separate package skip list. [Lyrical]
+- `isaacsim_clearpath_nav2`: Set `enable_stamped_cmd_vel: false` in `params/dd100/nav2.yaml` to keep plain `Twist`
+  commands. [Jazzy, Lyrical]
+
+### Fixed
+
+- `isaacsim_clearpath_nav2`: The DD100 costmap footprint now matches the Dingo-D chassis. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Resolve `params_file` substitutions before Nav2 rewrites the YAML, so substituted values
+  keep their types. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Use relative topics in the namespaced RViz configuration. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Shut down the scan filter cleanly on launch shutdown. [Jazzy, Lyrical]
+- `isaacsim_bringup`: Always pass `ros_distro` as `ROS_DISTRO` to Isaac Sim, and print the stage-ready message to
+  stdout. [Jazzy, Lyrical]
+- `iw_hub_navigation`, `isaacsim_clearpath_nav2`: Remove the `error_code_names` parameter that Lyrical Nav2
+  rejects. [Lyrical]
+- `isaac_compressed_image_decoder`, `isaac_ros_navigation_goal`: Replace the removed setuptools `tests_require`
+  option. [Lyrical]
 
 ## [6.13.0] - 2026-10-29
 

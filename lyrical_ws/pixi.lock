@@ -630,6 +630,7 @@ environments:
       - conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-sensor-msgs-py-5.9.3-hb0f4dca_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-simulation-interfaces-2.1.0-hb0f4dca_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-teleop-twist-keyboard-2.4.1-hb0f4dca_30.conda
+      - conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-tf2-tools-0.45.10-hb0f4dca_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-topic-tools-1.5.0-hb0f4dca_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-vision-msgs-4.2.0-hb0f4dca_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-xacro-2.1.1-hb0f4dca_30.conda
@@ -1676,6 +1677,7 @@ environments:
       - conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-sensor-msgs-py-5.9.3-he8cfe8b_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-simulation-interfaces-2.1.0-he8cfe8b_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-teleop-twist-keyboard-2.4.1-he8cfe8b_30.conda
+      - conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-tf2-tools-0.45.10-he8cfe8b_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-topic-tools-1.5.0-he8cfe8b_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-vision-msgs-4.2.0-he8cfe8b_30.conda
       - conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-xacro-2.1.1-he8cfe8b_30.conda
@@ -2620,6 +2622,7 @@ environments:
       - conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-sensor-msgs-py-5.9.3-h9490d1a_30.conda
       - conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-simulation-interfaces-2.1.0-h9490d1a_30.conda
       - conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-teleop-twist-keyboard-2.4.1-h9490d1a_30.conda
+      - conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-tf2-tools-0.45.10-h9490d1a_30.conda
       - conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-topic-tools-1.5.0-h9490d1a_30.conda
       - conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-vision-msgs-4.2.0-h9490d1a_30.conda
       - conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-xacro-2.1.1-h9490d1a_30.conda
@@ -26954,6 +26957,15 @@ packages:
   run_exports: {}
   size: 2117
   timestamp: 1792758347241
+- conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-tf2-tools-0.45.10-hb0f4dca_30.conda
+  sha256: a7b9520ac897d71e4a1a7f7c6b5e4fecf5fe4881e3ff746d717636bc094ca8dc
+  md5: c94f3618c8ac67472632af90d533131c
+  depends:
+  - ros2-tf2-tools ==0.45.10
+  - ros2-distro-mutex 0.22.* lyrical_*
+  run_exports: {}
+  size: 2063
+  timestamp: 1792760874291
 - conda: https://prefix.dev/robostack-lyrical/linux-64/ros-lyrical-topic-tools-1.5.0-hb0f4dca_30.conda
   sha256: 6b4abde473a3e0ac7b64ecf72129eedf91340ea8debd6431580ceec801fe9cfe
   md5: 3d33f30cf4bda85021ad2b666337f6c3
@@ -37855,6 +37867,15 @@ packages:
   run_exports: {}
   size: 2122
   timestamp: 1792758135091
+- conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-tf2-tools-0.45.10-he8cfe8b_30.conda
+  sha256: ff2078647aacf5b56c7923469df1089433cc46bd31a9d1ed2857574fcf3f05f3
+  md5: c63e7f54b68c513b7dc52c3f6376216f
+  depends:
+  - ros2-tf2-tools ==0.45.10
+  - ros2-distro-mutex 0.22.* lyrical_*
+  run_exports: {}
+  size: 2067
+  timestamp: 1792760382565
 - conda: https://prefix.dev/robostack-lyrical/linux-aarch64/ros-lyrical-topic-tools-1.5.0-he8cfe8b_30.conda
   sha256: 486c3b258c017f1b91d676ba63a4e7f2dd6bf11830af1e24344b386c93a93d62
   md5: 66a3f5f7ed83ef4d5fd92e6b518c718a
@@ -48738,6 +48759,15 @@ packages:
   run_exports: {}
   size: 2104
   timestamp: 1792778253436
+- conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-tf2-tools-0.45.10-h9490d1a_30.conda
+  sha256: 567aeaf440be284371eeea485c3667e16610b0ba49aeb885eeb88edf40365001
+  md5: 7bc96cb20f1380c67cd70b1797c84aab
+  depends:
+  - ros2-tf2-tools ==0.45.10
+  - ros2-distro-mutex 0.22.* lyrical_*
+  run_exports: {}
+  size: 2060
+  timestamp: 1792784158628
 - conda: https://prefix.dev/robostack-lyrical/win-64/ros-lyrical-topic-tools-1.5.0-h9490d1a_30.conda
   sha256: a1c867dd9d0adc55ad766b5a53aa20903d56a24bd6d7163d5a6427896ffefaab
   md5: cbc55b8756411ee4d1211f1ef8250421

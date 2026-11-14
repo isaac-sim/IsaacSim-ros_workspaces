@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+  SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+  SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Nav2 for the three DD100 robots (namespaces dd100_1, dd100_2, dd100_3) in
+     Isaac/Samples/ROS2/Scenario/multiple_robot_dd100_hospital_navigation.usda. -->
+<launch>
+  <arg name="map" default="$(find-pkg-share isaacsim_clearpath_nav2)/maps/hospital_navigation.yaml"
+       description="Full path to the occupancy-map yaml file"/>
+  <arg name="use_sim_time" default="true" description="Use simulation (Isaac Sim) clock if true"/>
+  <arg name="use_rviz" default="true" description="Start one RViz window for each robot"/>
+
+  <group>
+    <include file="$(find-pkg-share isaacsim_clearpath_nav2)/launch/dd100_navigation.launch.xml">
+      <arg name="namespace" value="dd100_1"/>
+      <arg name="map" value="$(var map)"/>
+      <arg name="initial_pose_x" value="0.0"/>
+      <arg name="initial_pose_y" value="0.0"/>
+      <arg name="initial_pose_yaw" value="3.14159"/>
+      <arg name="use_sim_time" value="$(var use_sim_time)"/>
+      <arg name="use_rviz" value="$(var use_rviz)"/>
+    </include>
+  </group>
+
+  <group>
+    <include file="$(find-pkg-share isaacsim_clearpath_nav2)/launch/dd100_navigation.launch.xml">
+      <arg name="namespace" value="dd100_2"/>
+      <arg name="map" value="$(var map)"/>
+      <arg name="initial_pose_x" value="4.0"/>
+      <arg name="initial_pose_y" value="-1.0"/>
+      <arg name="initial_pose_yaw" value="3.14159"/>
+      <arg name="use_sim_time" value="$(var use_sim_time)"/>
+      <arg name="use_rviz" value="$(var use_rviz)"/>
+    </include>
+  </group>
+
+  <group>
+    <include file="$(find-pkg-share isaacsim_clearpath_nav2)/launch/dd100_navigation.launch.xml">
+      <arg name="namespace" value="dd100_3"/>
+      <arg name="map" value="$(var map)"/>
+      <arg name="initial_pose_x" value="7.0"/>
+      <arg name="initial_pose_y" value="3.0"/>
+      <arg name="initial_pose_yaw" value="3.14159"/>
+      <arg name="use_sim_time" value="$(var use_sim_time)"/>
+      <arg name="use_rviz" value="$(var use_rviz)"/>
+    </include>
+  </group>
+</launch>
