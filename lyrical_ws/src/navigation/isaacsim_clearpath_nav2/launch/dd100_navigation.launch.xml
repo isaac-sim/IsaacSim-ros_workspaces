@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+  SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+  SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Nav2 for the Isaac Sim DD100 asset. The asset uses the Clearpath topic names. -->
+<launch>
+  <arg name="namespace" default="" description="Robot namespace (isaac:namespace of the robot prim)"/>
+  <arg name="map" default="$(find-pkg-share isaacsim_clearpath_nav2)/maps/warehouse_navigation.yaml"
+       description="Full path to the occupancy-map yaml file"/>
+  <arg name="initial_pose_x" default="-6.0" description="AMCL initial x position in the map frame (m)"/>
+  <arg name="initial_pose_y" default="-1.0" description="AMCL initial y position in the map frame (m)"/>
+  <arg name="initial_pose_yaw" default="3.14159" description="AMCL initial yaw in the map frame (rad)"/>
+  <arg name="use_sim_time" default="true" description="Use simulation (Isaac Sim) clock if true"/>
+  <arg name="use_rviz" default="true" description="Start RViz"/>
+  <arg name="publish_robot_state" default="true" description="Disable when running the description launch separately"/>
+
+  <include file="$(find-pkg-share isaacsim_clearpath_nav2)/launch/dd100_description_isaac_sim.launch.xml"
+           if="$(var publish_robot_state)">
+    <arg name="namespace" value="$(var namespace)"/>
+    <arg name="use_sim_time" value="$(var use_sim_time)"/>
+  </include>
+
+  <include file="$(find-pkg-share isaacsim_clearpath_nav2)/launch/clearpath_navigation.launch.xml">
+    <arg name="params_file" value="$(find-pkg-share isaacsim_clearpath_nav2)/params/dd100/nav2.yaml"/>
+    <arg name="namespace" value="$(var namespace)"/>
+    <arg name="map" value="$(var map)"/>
+    <arg name="scan_topic_name" value="sensors/lidar2d_0/scan"/>
+    <arg name="odom_topic" value="platform/odom"/>
+    <arg name="set_initial_pose" value="true"/>
+    <arg name="initial_pose_x" value="$(var initial_pose_x)"/>
+    <arg name="initial_pose_y" value="$(var initial_pose_y)"/>
+    <arg name="initial_pose_yaw" value="$(var initial_pose_yaw)"/>
+    <arg name="use_sim_time" value="$(var use_sim_time)"/>
+    <arg name="use_rviz" value="$(var use_rviz)"/>
+    <arg name="rviz_config" value="$(find-pkg-share isaacsim_clearpath_nav2)/params/rviz2/isaacsim_clearpath_nav2_dd100.rviz"/>
+    <arg name="publish_robot_state" value="false"/>
+  </include>
+</launch>

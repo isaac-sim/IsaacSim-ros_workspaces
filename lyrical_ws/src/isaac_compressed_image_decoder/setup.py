@@ -31,7 +31,7 @@ setup(
     maintainer_email="isaac-sim-maintainers@nvidia.com",
     description="Decodes H.264 and HEVC/H.265 compressed images from Isaac Sim and republishes as raw images.",
     license="Apache-2.0",
-    tests_require=["pytest"],
+    extras_require={"test": ["pytest"]},
     entry_points={
         "console_scripts": [
             "decoder_node = isaac_compressed_image_decoder.decoder_node:main",

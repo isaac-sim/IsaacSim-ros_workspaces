@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<launch>
+  <arg name="gui" description="Local path to dd100_warehouse_navigation.usda"/>
+  <arg name="install_path" default="" description="Isaac Sim installation root"/>
+  <arg name="custom_args" default=""/>
+  <arg name="dds_type" default="" description="Override the RMW implementation with fastdds, cyclonedds, or zenoh."/>
+  <arg name="map" default="$(find-pkg-share isaacsim_clearpath_nav2)/maps/warehouse_navigation.yaml"/>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="use_rviz" default="true"/>
+  <arg name="automatic_goals" default="true"/>
+  <!-- Use the same RMW for Nav2 and Isaac Sim. -->
+  <set_env name="RMW_IMPLEMENTATION" value="rmw_fastrtps_cpp" if="$(eval '\'$(var dds_type)\' == \'fastdds\'')"/>
+  <set_env name="RMW_IMPLEMENTATION" value="rmw_cyclonedds_cpp" if="$(eval '\'$(var dds_type)\' == \'cyclonedds\'')"/>
+  <set_env name="RMW_IMPLEMENTATION" value="rmw_zenoh_cpp" if="$(eval '\'$(var dds_type)\' == \'zenoh\'')"/>
+  <include file="$(find-pkg-share isaacsim_clearpath_nav2)/launch/dd100_navigation_on_ready.launch.py">
+    <arg name="map" value="$(var map)"/>
+    <arg name="use_sim_time" value="$(var use_sim_time)"/>
+    <arg name="use_rviz" value="$(var use_rviz)"/>
+    <arg name="automatic_goals" value="$(var automatic_goals)"/>
+  </include>
+  <include file="$(find-pkg-share isaacsim_bringup)/launch/run_isaacsim.launch.xml">
+    <arg name="gui" value="$(var gui)"/>
+    <arg name="install_path" value="$(var install_path)"/>
+    <arg name="custom_args" value="$(var custom_args)"/>
+    <arg name="dds_type" value="$(var dds_type)"/>
+    <arg name="play_sim_on_start" value="true"/>
+  </include>
+</launch>

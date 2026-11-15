@@ -136,7 +136,7 @@ async def open_stage_async(path: str, start_on_play: bool, python_script: str) -
             await omni.kit.app.get_app().next_update_async()
             await omni.kit.app.get_app().next_update_async()
             timeline_interface.play()
-            carb.log_info("Stage loaded and simulation is playing.")
+            print("Stage loaded and simulation is playing.", flush=True)
 
     result, _ = await omni.client.stat_async(path)
     if result == omni.client.Result.OK:
