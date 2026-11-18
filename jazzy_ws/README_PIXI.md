@@ -116,7 +116,6 @@ resolved from the default channels. Options:
 3. **Check the package name** — verify spelling in your `package.xml`
 4. **Install via PyPI** — `pixi add --pypi <package-name>`
 5. **Contribute to RoboStack** — if the package is missing from the default ROS channel:
-   - [ros-humble](https://github.com/RoboStack/ros-humble)
    - [ros-jazzy](https://github.com/RoboStack/ros-jazzy)
    - [ros-kilted](https://github.com/RoboStack/ros-kilted)
 

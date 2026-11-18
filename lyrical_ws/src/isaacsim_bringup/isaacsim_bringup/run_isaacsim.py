@@ -27,6 +27,8 @@ import rclpy
 from ament_index_python.packages import get_package_share_directory
 from rclpy.node import Node
 
+SUPPORTED_ROS_DISTROS = ("jazzy", "lyrical")
+
 # Default values
 defaults = {
     "isaac_sim_version": "6.2.0",
@@ -83,6 +85,15 @@ def update_env_vars(version_to_remove, specified_path_to_remove, env_var_name, e
         if not version_to_remove in path and not path.startswith(specified_path_to_remove):
             new_env_var_value.append(path)
     environment[env_var_name] = os.pathsep.join(new_env_var_value)
+
+
+def validate_ros_distro(ros_distro):
+    if ros_distro not in SUPPORTED_ROS_DISTROS:
+        print(
+            f"ERROR: Unsupported ROS distribution '{ros_distro}'. Use one of: {', '.join(SUPPORTED_ROS_DISTROS)}.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 def exclude_paths_from_env(exclude_paths_str, env_var_name, environment=None):
@@ -238,6 +249,7 @@ class IsaacSimLauncherNode(Node):
         args.custom_args = self.get_parameter("custom_args").get_parameter_value().string_value
         args.exclude_install_path = self.get_parameter("exclude_install_path").get_parameter_value().string_value
 
+        validate_ros_distro(args.ros_distro)
         filepath_root = ""
 
         if args.install_path != "":
@@ -271,6 +283,7 @@ class IsaacSimLauncherNode(Node):
                 print(f"Unsupported Isaac Sim version: {args.version}")
                 sys.exit(0)
 
+        inherited_ros_distro = os.environ.get("ROS_DISTRO", "")
         child_env = _create_isaac_sim_environment()
         child_env["ROS_DISTRO"] = args.ros_distro
 
@@ -284,11 +297,15 @@ class IsaacSimLauncherNode(Node):
                 child_env["LD_LIBRARY_PATH"] = (
                     f"{internal_lib_path}:{current_ld_path}" if current_ld_path else internal_lib_path
                 )
-                specific_path_to_remove = f"/opt/ros/{args.ros_distro}"
-                for version_to_remove in {"humble", "jazzy", "lyrical"} - {args.ros_distro}:
-                    update_env_vars(version_to_remove, specific_path_to_remove, "LD_LIBRARY_PATH", child_env)
-                    update_env_vars(version_to_remove, specific_path_to_remove, "PYTHONPATH", child_env)
-                    update_env_vars(version_to_remove, specific_path_to_remove, "PATH", child_env)
+                # Bundled libraries must not inherit a system ROS installation,
+                # including distributions this launcher no longer supports.
+                distro_paths_to_remove = set(SUPPORTED_ROS_DISTROS)
+                if inherited_ros_distro:
+                    distro_paths_to_remove.add(inherited_ros_distro)
+                for version_to_remove in distro_paths_to_remove - {args.ros_distro}:
+                    update_env_vars(version_to_remove, "/opt/ros/", "LD_LIBRARY_PATH", child_env)
+                    update_env_vars(version_to_remove, "/opt/ros/", "PYTHONPATH", child_env)
+                    update_env_vars(version_to_remove, "/opt/ros/", "PATH", child_env)
 
         # Apply path exclusions AFTER all other modifications
         if args.exclude_install_path:
@@ -337,6 +354,8 @@ class IsaacSimLauncherNode(Node):
                             child_env["PYTHONPATH"] = f"{install_path}/lib/python3/dist-packages:{current_python_path}"
                         else:
                             child_env["PYTHONPATH"] = f"{install_path}/lib/python3/dist-packages"
+
+        validate_ros_distro(child_env.get("ROS_DISTRO", ""))
 
         # Only override RMW_IMPLEMENTATION when dds_type is explicitly set. Otherwise,
         # let the Isaac Sim launcher select its bundled default.

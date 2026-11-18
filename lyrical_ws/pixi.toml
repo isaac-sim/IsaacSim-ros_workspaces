@@ -109,8 +109,8 @@ clean = { cmd = "rm -rf build install log", description = "Clean build artifacts
 zenoh = "ros2 run rmw_zenoh_cpp rmw_zenohd"
 
 check = "$isaac_sim_package_path/isaac-sim.compatibility_check.sh"
-sim = "$isaac_sim_package_path/isaac-sim.sh --/isaac/startup/ros_bridge_extension=isaacsim.ros2.bridge"
-headless = "$isaac_sim_package_path/isaac-sim.streaming.sh --/isaac/startup/ros_bridge_extension=isaacsim.ros2.bridge"
+sim = "bash scripts/run_isaac_sim.sh sim"
+headless = "bash scripts/run_isaac_sim.sh headless"
 
 [target.win-64.tasks]
 build = { cmd = "colcon build --base-paths src --packages-ignore controller_interface controller_manager controller_manager_msgs hardware_interface hardware_interface_testing joint_limits pal_statistics pal_statistics_msgs ros2_control ros2_control_cmake ros2_control_test_assets ros2controlcli rqt_controller_manager transmission_interface --merge-install --executor sequential --allow-overriding moveit_resources moveit_resources_panda_description moveit_resources_panda_moveit_config --cmake-args -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_C_STANDARD=17 -DCMAKE_CXX_STANDARD=20 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY \"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=$PIXI_PROJECT_ROOT/patches/ros2.windows-python-sync.cmake\"", description = "Build the ROS workspace", env = { CMAKE_BUILD_PARALLEL_LEVEL = "4" } }

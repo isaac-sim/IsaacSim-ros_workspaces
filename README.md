@@ -22,6 +22,9 @@ Windows includes the buffer message package and supports CPU buffer transport;
 the CUDA backend still requires an upstream Windows port. The Docker workflow
 below includes its own CUDA backend.
 
+For native ROS workspace setup, follow the
+[Isaac Sim ROS installation guide](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_ros.html#isaac-sim-ros-workspace-setup).
+
 ## Docker builds
 
 Build Lyrical for Ubuntu 24.04 or 26.04 with:
@@ -34,6 +37,49 @@ Build Lyrical for Ubuntu 24.04 or 26.04 with:
 Artifacts are written to `build_ws/lyrical_ubuntu_24` and
 `build_ws/lyrical_ubuntu_26`. Both builds use Python 3.12 for compatibility
 with current Isaac Sim releases and include the CUDA ROSIDL buffer backend.
+
+The exported underlay includes its Python 3.12 interpreter and Python
+dependencies. Source the underlay and overlay for your Ubuntu release, for
+example on Ubuntu 26.04:
+
+```bash
+bash build_ws/lyrical_ubuntu_26/lyrical_ws/install/install_runtime_dependencies.sh
+source build_ws/lyrical_ubuntu_26/lyrical_ws/install/setup.bash
+source build_ws/lyrical_ubuntu_26/isaac_sim_ros_ws/install/local_setup.bash
+ros2 pkg prefix isaac_ros2_messages
+```
+
+Exported ROS commands select the bundled interpreter. Use `python3.12` for
+your own Python scripts in this environment; the host's default `python3`
+is unchanged. The binaries still require the matching Ubuntu release,
+architecture, and native runtime dependencies.
+
+The generated `install_runtime_dependencies.sh` installs the native Ubuntu
+packages recorded in `runtime-apt-packages.txt`, including the libraries needed
+by Nav2 and RViz. Pass `--print` to inspect its commands. It checks that the
+Ubuntu release and architecture match the export. Building and exporting the
+workspace does not install packages on the host or replace its GPU driver.
+
+Docker exports include the standard ROS CLI commands, including `launch`,
+`bag`, `interface`, and `lifecycle`, with XML launch support, plus the Nav2
+runtime needed by the workspace's navigation tutorials. With Isaac Sim
+publishing the tutorial's sensor data and transforms, launch Carter navigation
+from the sourced Docker export:
+
+```bash
+ros2 launch carter_navigation carter_navigation.launch.xml
+```
+
+The Docker build checks CLI entry points, executes an XML launch, and tests
+SQLite and MCAP bag storage before exporting the workspace.
+It also starts Carter and Clearpath with FastDDS and configures their
+navigation plugins without simulator data or a GPU. CPU buffer transport
+remains available when no CUDA device is present; explicit CUDA buffer
+allocations still require a CUDA device.
+
+The export includes the C++ `cv_bridge` library for Nav2, without the optional Python
+bindings: Ubuntu 26.04's system Boost.Python targets Python 3.14 rather than
+the export's Python 3.12. Use the Pixi workspace if you need Python `cv_bridge`.
 
 ## Formatting
 
