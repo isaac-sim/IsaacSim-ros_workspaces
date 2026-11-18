@@ -81,6 +81,13 @@ pixi run sim
 pixi run ros2 topic list
 ```
 
+On Linux, `sim` and `headless` add the Pixi environment's library directory to
+the simulator process's search path. This lets the ROS bridge find RoboStack
+libraries such as `librcl_yaml_param_parser.so`, while preserving existing
+workspace overlay paths. Kit's own Python library stays first so that Conda's
+Python library cannot replace it. Extra simulator arguments can be passed after
+the task name, for example `pixi run sim --no-window`.
+
 ## ROSIDL buffers and CUDA support
 
 The environment includes `rosidl_buffer`, `rosidl_buffer_py`, and
@@ -126,7 +133,8 @@ environment remains available for the next build.
 
 The Windows build includes `patches/ros2.windows-python-sync.cmake` to order
 generated Python module copying after extension linking. No MoveIt patches
-or custom build/activation scripts are needed.
+or custom build/activation scripts are needed. Linux simulator launch tasks use
+`scripts/run_isaac_sim.sh` to set up their library search path before launch.
 
 ## Adding dependencies
 

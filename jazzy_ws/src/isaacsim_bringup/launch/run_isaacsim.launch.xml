@@ -10,7 +10,7 @@
   <arg name="standalone" default="" description="Python file to run in the standalone workflow."/>
   <arg name="python_script" default="" description="Python script to execute after GUI-mode startup."/>
   <arg name="play_sim_on_start" default="false" description="Play a GUI-loaded scene after startup."/>
-  <arg name="ros_distro" default="jazzy" description="ROS distribution to use (Humble or Jazzy)."/>
+  <arg name="ros_distro" default="jazzy" description="ROS distribution to use (Jazzy or Lyrical)."/>
   <arg name="ros_installation_path" default="" description="Comma-separated ROS setup files for non-default installations."/>
   <arg name="headless" default="" description="Headless mode: native, webrtc, or empty for GUI."/>
   <arg name="custom_args" default="" description="Additional arguments forwarded to Isaac Sim."/>

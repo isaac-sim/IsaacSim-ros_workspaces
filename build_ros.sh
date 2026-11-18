@@ -148,3 +148,11 @@ docker cp $(docker create --rm isaac_sim_ros:ubuntu_${UBUNTU_VERSION%.*}_${ROS_D
 popd
 
 echo "Build complete for $ROS_DISTRO on Ubuntu $UBUNTU_VERSION"
+if [ "$ROS_DISTRO" = "lyrical" ]; then
+    RUNTIME_INSTALLER="${SCRIPT_DIR}/build_ws/${OUTPUT_DIR}/${ROS_DISTRO}_ws/install/install_runtime_dependencies.sh"
+    echo "Before sourcing these artifacts on a matching Ubuntu host, install their native runtime prerequisites."
+    echo "Review the package list without installing anything:"
+    printf '  bash %q --print\n' "$RUNTIME_INSTALLER"
+    echo "Install the prerequisites when ready:"
+    printf '  bash %q\n' "$RUNTIME_INSTALLER"
+fi

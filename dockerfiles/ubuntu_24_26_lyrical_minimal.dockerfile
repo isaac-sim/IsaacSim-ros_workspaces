@@ -1,4 +1,7 @@
 ARG BASE_IMAGE=ubuntu:24.04
+FROM nvidia/cuda:12.8.1-devel-ubuntu24.04 AS cuda_runtime
+RUN cp -L /usr/local/cuda/lib64/libcudart.so.12 /tmp/libcudart.so.12
+
 FROM ${BASE_IMAGE}
 
 ARG PYTHON_VERSION=3.12
@@ -23,6 +26,7 @@ RUN apt-get update && \
         git \
         gnupg2 \
         locales \
+        patchelf \
         lsb-release \
         wget && \
     apt-get clean && \
@@ -58,6 +62,9 @@ ENV PATH="${VIRTUAL_ENV}/bin:${PATH}" \
     Python_EXECUTABLE="${VIRTUAL_ENV}/bin/python" \
     PYTHON_EXECUTABLE="${VIRTUAL_ENV}/bin/python"
 
+# Bound both the number of packages and the compiler jobs within each package.
+ENV CMAKE_BUILD_PARALLEL_LEVEL=4 MAKEFLAGS=-j4
+
 RUN curl -fsSL --proto '=https' --proto-redir '=https' \
         https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
         -o /tmp/ros.key && \
@@ -73,54 +80,85 @@ RUN apt-get update && \
         clang \
         cmake-extras \
         freeglut3-dev \
+        graphviz \
         libacl1-dev \
         libasio-dev \
+        libasound2t64 \
         libassimp-dev \
         libboost-all-dev \
         libbullet-dev \
         libcap-dev \
+        libceres-dev \
         libconsole-bridge-dev \
         libcunit1-dev \
+        libdraco-dev \
+        libdw-dev \
         libeigen3-dev \
         libexpected-dev \
         libfcl-dev \
+        libflann-dev \
         libfmt-dev \
         libfontconfig1-dev \
         libfreetype-dev \
+        libgeographiclib-dev \
         libglew-dev \
         libgl1-mesa-dev \
         libgles2-mesa-dev \
         libglu1-mesa-dev \
+        libgraphicsmagick++1-dev \
+        libgmock-dev \
+        libgtest-dev \
         libjpeg-dev \
+        liblapack-dev \
         liblttng-ust-dev \
+        liblz4-dev \
+        libnanoflann-dev \
+        libnspr4 \
+        libnss3 \
         liboctomap-dev \
         libogre-1.9-dev \
+        libomp-dev \
+        libopencv-dev \
         libopengl-dev \
         liborocos-kdl-dev \
         libpng-dev \
+        libpulse-mainloop-glib0 \
         libqhull-dev \
         libqt5opengl5-dev \
         libssl-dev \
+        libsqlite3-dev \
+        libsuitesparse-dev \
+        libtbb-dev \
         libtinyxml-dev \
         libtinyxml2-dev \
         liburdfdom-dev \
+        libwayland-cursor0 \
+        libwayland-egl1 \
         libx11-dev \
         libxaw7-dev \
         libxcursor-dev \
+        libxcomposite1 \
+        libxdamage1 \
         libxi-dev \
         libxinerama-dev \
         libxrandr-dev \
+        libxtst6 \
         libyaml-cpp-dev \
         libyaml-dev \
+        libzmq3-dev \
         libzstd-dev \
         libzzip-dev \
         nlohmann-json3-dev \
         pkg-config \
         pybind11-dev \
         qt5-qmake \
+        qt6-base-dev \
+        qt6-scxml-dev \
+        qt6-svg-dev \
         qtbase5-dev \
         qtbase5-dev-tools \
-        qtchooser && \
+        qtchooser \
+        uuid-dev && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -133,29 +171,44 @@ RUN if ! command -v nvcc >/dev/null; then \
         rm -rf /var/lib/apt/lists/*; \
     fi
 
+# PyQt5 and PyQtWebEngine have no aarch64 wheels. The ROS underlay does not
+# include Python rqt bindings, so avoid their expensive source builds there.
 RUN ${PYTHON_EXECUTABLE} -m pip install --no-cache-dir \
         pip==24.0 \
         setuptools==68.1.2 \
         "argcomplete>=3.1,<4" \
         catkin_pkg==1.0.0 \
         colcon-common-extensions==0.3.0 \
+        cryptography==46.0.3 \
         empy==3.3.4 \
+        graphviz==0.21 \
         jinja2==3.1.6 \
         lark==1.1.9 \
+        lxml==6.0.2 \
         numpy==1.26.4 \
+        psutil==7.1.3 \
         pybind11==2.11.1 \
-        PyQt5==5.15.11 \
-        PyQtWebEngine==5.15.7 \
-        PyQt-builder==1.18.2 \
-        PyQt5-sip==12.17.0 \
+        "PyQt5==5.15.11; platform_machine == 'x86_64'" \
+        "PyQtWebEngine==5.15.7; platform_machine == 'x86_64'" \
+        "PyQt-builder==1.18.2; platform_machine == 'x86_64'" \
+        "PyQt5-sip==12.17.0; platform_machine == 'x86_64'" \
         PyYAML==6.0.1 \
         rosdistro==1.0.0 \
         rosinstall-generator==0.1.23 \
         rospkg==1.5.1 \
-        sip==6.8.6 \
+        "sip==6.8.6; platform_machine == 'x86_64'" \
         typeguard==4.4.2 \
         vcstool==0.3.0
 
+# Released slam_toolbox uses CMP0167, introduced after Ubuntu 24.04's CMake.
+# Keep the native toolchain when it already supports that policy.
+# Clear the shell's cached path after pip adds CMake to the virtual environment.
+RUN if ! cmake --help-policy CMP0167 >/dev/null 2>&1; then \
+        ${PYTHON_EXECUTABLE} -m pip install --no-cache-dir cmake==3.31.6; \
+    fi && hash -r && cmake --help-policy CMP0167 >/dev/null
+
+# Exclude only nav2_bringup's upstream TurtleBot/Gazebo simulation dependencies;
+# Isaac Sim supplies simulation for the Carter and Clearpath tutorials.
 RUN mkdir -p ${ROS_ROOT}/src && \
     cd ${ROS_ROOT} && \
     ${VIRTUAL_ENV}/bin/rosinstall_generator --deps --rosdistro ${ROS_DISTRO} \
@@ -171,6 +224,13 @@ RUN mkdir -p ${ROS_ROOT}/src && \
         pluginlib \
         rclcpp_lifecycle \
         realtime_tools \
+        navigation2 \
+        nav2_bringup \
+        osrf_pycommon \
+        pointcloud_to_laserscan \
+        robot_state_publisher \
+        ros2bag \
+        ros2cli_common_extensions \
         ros2param \
         rosidl_default_generators \
         cuda_buffer \
@@ -200,9 +260,19 @@ RUN mkdir -p ${ROS_ROOT}/src && \
         ros_environment \
         ackermann_msgs \
         example_interfaces \
+        rviz2 \
+        xacro \
+        --exclude \
+        ros_gz_bridge ros_gz_sim nav2_minimal_tb3_sim nav2_minimal_tb4_sim \
+        diff_drive_controller joint_state_broadcaster \
         > ros2.${ROS_DISTRO}.rosinstall && \
     ${VIRTUAL_ENV}/bin/vcs import --workers 1 src < ros2.${ROS_DISTRO}.rosinstall && \
     test -n "$(find src -path '*/rosidl_buffer/package.xml' -print -quit)"
+
+# CPU endpoints also discover the CUDA plugin on hosts without visible GPUs.
+COPY dockerfiles/patches/cuda_buffer_cpu_fallback.patch /tmp/cuda_buffer_cpu_fallback.patch
+RUN git -C "${ROS_ROOT}/src/rosidl_buffer_backends/cuda_buffer" \
+    apply /tmp/cuda_buffer_cpu_fallback.patch
 
 # Keep the released CUDA backend relocatable and shut its recycler down before
 # the CUDA runtime unloads.
@@ -225,12 +295,18 @@ RUN CUDA_BUFFER_ROOT="${ROS_ROOT}/src/rosidl_buffer_backends/cuda_buffer" && \
     grep -Fq 'rmw rcutils CUDAToolkit)' "${CUDA_BUFFER_CMAKE}" && \
     grep -Fq '  INSTALL_RPATH "$ORIGIN"' "${CUDA_BACKEND_CMAKE}"
 
+# Nav2 uses cv_bridge's C++ API. Disable its optional Python binding because
+# Ubuntu 26.04's Boost.Python targets 3.14, while Isaac Sim requires Python 3.12.
+# Select the same Qt major for SLAM's generic QT lookup as RViz/Nav2.
 RUN cd ${ROS_ROOT} && \
     ${VIRTUAL_ENV}/bin/colcon build \
+        --parallel-workers 4 \
         --event-handlers console_direct+ \
         --merge-install \
         --cmake-args \
             -DBUILD_TESTING=OFF \
+            -DCV_BRIDGE_DISABLE_PYTHON=ON \
+            -DQT_DIR=/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/cmake/Qt6 \
             -DCMAKE_C_STANDARD=17 \
             -DCMAKE_CXX_STANDARD=20 \
             -DPython3_EXECUTABLE=${PYTHON_EXECUTABLE} \
@@ -242,6 +318,12 @@ RUN cd ${ROS_ROOT} && \
             -DPython_FIND_UNVERSIONED_NAMES=FIRST \
             -DPython3_FIND_VIRTUALENV=ONLY \
             -DPython_FIND_VIRTUALENV=ONLY
+
+# Ogre's OctreeZone plugin links a sibling plugin, but the vendor build skips
+# install RPATHs. Keep that dependency resolvable after the workspace is moved.
+RUN OGRE_PLUGIN="$(readlink -f ${ROS_ROOT}/install/opt/rviz_ogre_vendor/lib/OGRE/Plugin_OctreeZone.so)" && \
+    test -f "${OGRE_PLUGIN}" && \
+    patchelf --add-rpath '$ORIGIN' "${OGRE_PLUGIN}"
 
 # Verify that Lyrical generated standard sensor messages with ROSIDL buffers.
 RUN IMAGE_HEADER="$(find ${ROS_ROOT}/install/include -path '*/sensor_msgs/msg/detail/image__struct.hpp' -print -quit)" && \
@@ -263,22 +345,23 @@ RUN MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH)" && \
     cp /usr/lib/${MULTIARCH}/libssl.so* ${ROS_ROOT}/install/lib/ || true
 RUN MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH)" && \
     cp /usr/lib/${MULTIARCH}/libcrypto.so* ${ROS_ROOT}/install/lib/ || true
-RUN CUDART="$(find -L /usr/local/cuda /usr/lib -name 'libcudart.so.12' ! -path '*/stubs/*' -print -quit 2>/dev/null || true)" && \
-    test -n "${CUDART}" && \
-    cp -L "${CUDART}" ${ROS_ROOT}/install/lib/
+# Isaac Sim's CUDA dependencies require the 12.8 runtime. Ubuntu 26.04's
+# toolkit provides 12.4, so use the same compatible CUDA 12 runtime on both.
+COPY --from=cuda_runtime /tmp/libcudart.so.12 /workspace/lyrical_ws/install/lib/libcudart.so.12
 
 # Verify that the extracted Lyrical underlay contains the complete CUDA backend.
 RUN test -f ${ROS_ROOT}/install/lib/libcuda_buffer.so && \
     test -f ${ROS_ROOT}/install/lib/libcuda_buffer_backend.so && \
     test -f ${ROS_ROOT}/install/share/cuda_buffer_backend/cuda_buffer_plugin.xml && \
     test -f ${ROS_ROOT}/install/share/ament_index/resource_index/rosidl_buffer_backend__pluginlib__plugin/cuda_buffer_backend && \
-    readelf -d ${ROS_ROOT}/install/lib/libcuda_buffer_backend.so | grep -Fq 'Library runpath: [$ORIGIN]'
+    readelf -d ${ROS_ROOT}/install/lib/libcuda_buffer_backend.so | grep -Fq 'Library runpath: [$ORIGIN]' && \
+    readelf --wide -Ws ${ROS_ROOT}/install/lib/libcudart.so.12 | grep -Fq 'cudaGetDriverEntryPointByVersion@@libcudart.so.12'
 
 COPY lyrical_ws/src /workspace/build_ws/src
 
 RUN /bin/bash -c "source ${ROS_ROOT}/install/setup.sh && \
     cd build_ws && \
-    ${VIRTUAL_ENV}/bin/colcon build --cmake-args \
+    ${VIRTUAL_ENV}/bin/colcon build --parallel-workers 4 --cmake-args \
         -DBUILD_TESTING=OFF \
         -DCMAKE_C_STANDARD=17 \
         -DCMAKE_CXX_STANDARD=20 \
@@ -292,63 +375,27 @@ RUN /bin/bash -c "source ${ROS_ROOT}/install/setup.sh && \
         -DPython3_FIND_VIRTUALENV=ONLY \
         -DPython_FIND_VIRTUALENV=ONLY"
 
-# Match the Jazzy images by making Python 3.12 the default Python 3 runtime.
-RUN update-alternatives --install /usr/bin/python3 python3 \
-        "/usr/bin/python${PYTHON_VERSION}" 1
-
-ENV PYTHONPATH="${VIRTUAL_ENV}/lib/python${PYTHON_VERSION}/site-packages"
-
-# Exported entry points must use the image's Python 3.12, not the build-only
-# virtual environment. Rewrite only first-line Python shebangs and preserve any
-# interpreter arguments.
-RUN ${PYTHON_EXECUTABLE} - "${ROS_ROOT}/install" /workspace/build_ws/install <<'PY'
-from pathlib import Path
-import sys
-
-venv_shebang = b"#!/opt/ros-python/bin/python"
-system_shebang = b"#!/usr/bin/python3"
-
-install_roots = [Path(root) for root in sys.argv[1:]]
-for root in install_roots:
-    if not root.is_dir():
-        raise SystemExit(f"missing install tree: {root}")
-    for path in root.rglob("*"):
-        if path.is_symlink() or not path.is_file():
-            continue
-        with path.open("rb") as stream:
-            first_line = stream.readline()
-            if not first_line.startswith(venv_shebang):
-                continue
-            remainder = stream.read()
-
-        suffix = first_line[len(venv_shebang):]
-        argument_offset = next(
-            (index for index, byte in enumerate(suffix) if byte in b" \t\r\n"),
-            len(suffix),
-        )
-        with path.open("wb") as stream:
-            stream.write(system_shebang + suffix[argument_offset:])
-            stream.write(remainder)
-
-remaining = []
-for root in install_roots:
-    for path in root.rglob("*"):
-        if path.is_symlink() or not path.is_file():
-            continue
-        with path.open("rb") as stream:
-            if stream.readline().startswith(venv_shebang):
-                remaining.append(str(path))
-
-if remaining:
-    raise SystemExit("build-only Python shebangs remain: " + ", ".join(remaining))
-PY
+# Keep exported Python tools independent of the host's default Python version
+# and of the build-only virtual environment. The runtime is extracted together
+# with the underlay by build_ros.sh, including its third-party dependencies.
+COPY dockerfiles/package_python_runtime.py /tmp/package_python_runtime.py
+RUN ${PYTHON_EXECUTABLE} /tmp/package_python_runtime.py \
+        ${ROS_ROOT}/install /workspace/build_ws/install
 
 # Ensure exported entry points select Python 3.12 and discover the workspace
-# overlay.
-RUN /bin/bash -c "source ${ROS_ROOT}/install/setup.sh && \
-    source /workspace/build_ws/install/setup.sh && \
-    python3 -c 'import sys; assert sys.version_info[:2] == (3, 12)' && \
-    ros2 pkg prefix isaac_ros2_messages >/dev/null"
+# overlay, and require the standard CLI commands and launch frontends to work.
+COPY dockerfiles/check_ros_cli.py /tmp/check_ros_cli.py
+COPY dockerfiles/check_nav2_launch.py /tmp/check_nav2_launch.py
+COPY dockerfiles/export_runtime_requirements.py /tmp/export_runtime_requirements.py
+COPY dockerfiles/install_runtime_dependencies.sh /tmp/install_runtime_dependencies.sh
+RUN env -u PYTHONPATH -u COLCON_PYTHON_EXECUTABLE \
+    PATH=/usr/bin:/bin /bin/bash -c "source ${ROS_ROOT}/install/setup.bash && \
+    source /workspace/build_ws/install/local_setup.bash && \
+    python3.12 -c 'import sys; assert sys.version_info[:2] == (3, 12)' && \
+    ros2 pkg prefix isaac_ros2_messages >/dev/null && \
+    python3.12 /tmp/check_ros_cli.py && \
+    python3.12 /tmp/check_nav2_launch.py && \
+    python3.12 /tmp/export_runtime_requirements.py ${ROS_ROOT}/install /workspace/build_ws/install"
 
 # The overlay must likewise contain only CPython 3.12 artifacts.
 RUN OVERLAY_PYTHON_312="$(find /workspace/build_ws/install \
