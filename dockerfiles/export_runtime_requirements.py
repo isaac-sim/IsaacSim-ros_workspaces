@@ -88,7 +88,7 @@ def package_owners(path: Path) -> set[str]:
         elif candidate.startswith(("/usr/lib/", "/usr/lib64/", "/usr/bin/", "/usr/sbin/")):
             candidates.add(candidate[4:])
     for candidate in sorted(candidates):
-        result = subprocess.run(["dpkg-query", "-S", candidate], capture_output=True, text=True, check=False)
+        result = subprocess.run(["dpkg-query", "-S", "--", candidate], capture_output=True, text=True, check=False)
         owners = set()
         for line in result.stdout.splitlines():
             owner, separator, owned_path = line.rpartition(": ")

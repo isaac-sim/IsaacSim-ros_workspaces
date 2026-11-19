@@ -6,6 +6,10 @@
 """Keep the optional host-driver diagnostic distinct from broken Nav2 plugins."""
 
 import importlib.util
+import os
+import subprocess
+import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -49,6 +53,63 @@ class LoadErrorTests(unittest.TestCase):
             with self.subTest(failure=failure):
                 self.assertTrue(MODULE.has_load_errors(MISSING_DRIVER + "\n" + failure))
                 self.assertTrue(MODULE.has_load_errors(failure + "\n" + MISSING_DRIVER))
+
+
+@unittest.skipUnless(hasattr(os, "WNOWAIT"), "Requires Linux non-reaping child observation")
+class LaunchCleanupTests(unittest.TestCase):
+    def test_exited_leader_still_owns_its_lingering_child(self):
+        child_code = (
+            "import signal,time; signal.signal(signal.SIGINT, signal.SIG_IGN); "
+            "print('ready', flush=True); time.sleep(30)"
+        )
+        leader_code = (
+            "import subprocess,sys; "
+            f"child=subprocess.Popen([sys.executable, '-c', {child_code!r}], stdout=subprocess.PIPE); "
+            "child.stdout.readline(); print(child.pid, flush=True)"
+        )
+        process = subprocess.Popen(
+            [sys.executable, "-c", leader_code], stdout=subprocess.PIPE, text=True, start_new_session=True
+        )
+        try:
+            child_pid = int(process.stdout.readline())
+            deadline = time.monotonic() + 5
+            while MODULE.launch_returncode(process) is None and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertEqual(MODULE.launch_returncode(process), 0)
+            MODULE.stop_launch(process, timeout=0.1)
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                try:
+                    state = Path(f"/proc/{child_pid}/stat").read_text().split(") ", 1)[1].split()[0]
+                except FileNotFoundError:
+                    return
+                if state == "Z":
+                    return
+                time.sleep(0.01)
+            self.fail("Launch descendant survived cleanup after its leader exited")
+        finally:
+            if process.returncode is None:
+                MODULE.stop_launch(process, timeout=0)
+            process.stdout.close()
+
+    def test_unresponsive_launch_is_killed_and_reaped(self):
+        code = (
+            "import signal,time; signal.signal(signal.SIGINT, signal.SIG_IGN); "
+            "print('ready', flush=True); time.sleep(30)"
+        )
+        process = subprocess.Popen(
+            [sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, start_new_session=True
+        )
+        try:
+            self.assertEqual(process.stdout.readline().strip(), "ready")
+            MODULE.stop_launch(process, timeout=0.05)
+            self.assertEqual(process.returncode, -9)
+            with self.assertRaises(ChildProcessError):
+                os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+        finally:
+            if process.returncode is None:
+                MODULE.stop_launch(process, timeout=0)
+            process.stdout.close()
 
 
 if __name__ == "__main__":

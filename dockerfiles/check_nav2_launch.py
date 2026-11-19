@@ -101,6 +101,31 @@ def check_libraries():
         raise RuntimeError(f"RViz Qt initialization failed:\n{result.stdout}{result.stderr}")
 
 
+def launch_returncode(process):
+    """Observe the session leader without releasing its process-group ID."""
+    status = os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+    if status is None:
+        return None
+    return status.si_status if status.si_code == os.CLD_EXITED else -status.si_status
+
+
+def stop_launch(process, timeout=10):
+    """Stop the owned session before reaping its leader, including orphaned nodes."""
+    try:
+        os.kill(process.pid, signal.SIGINT)
+        deadline = time.monotonic() + timeout
+        while launch_returncode(process) is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        # Keep the session leader unreaped even after a graceful exit: its PID
+        # cannot be reused for another process group until this final signal.
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    finally:
+        process.wait()
+
+
 def check_launch(package, launch_file, expected_extra_nodes, domain_id, timeout, log_directory):
     import rclpy
     from lifecycle_msgs.msg import State, Transition
@@ -138,8 +163,9 @@ def check_launch(package, launch_file, expected_extra_nodes, domain_id, timeout,
             required = set(LIFECYCLE_NODES) | set(expected_extra_nodes)
             deadline = time.monotonic() + timeout
             while True:
-                if process.poll() is not None:
-                    raise RuntimeError(f"{package} launch exited early with status {process.returncode}")
+                returncode = launch_returncode(process)
+                if returncode is not None:
+                    raise RuntimeError(f"{package} launch exited early with status {returncode}")
                 errors = log_file.read_text(errors="replace")
                 if has_load_errors(errors):
                     raise RuntimeError(f"{package} reported a process or dependency failure")
@@ -176,25 +202,14 @@ def check_launch(package, launch_file, expected_extra_nodes, domain_id, timeout,
                     observer.destroy_client(change)
                     observer.destroy_client(state)
 
-            if process.poll() is not None or has_load_errors(log_file.read_text(errors="replace")):
+            if launch_returncode(process) is not None or has_load_errors(log_file.read_text(errors="replace")):
                 raise RuntimeError(f"{package} failed during lifecycle configuration")
             print(f"{package}: {len(required)} nodes discovered; {len(LIFECYCLE_NODES)} lifecycle nodes configured")
         except Exception as error:
             detail = log_file.read_text(errors="replace")[-24000:]
             raise RuntimeError(f"{error}\nLaunch log ({log_file}):\n{detail}") from error
         finally:
-            try:
-                # Let ros2 launch forward one graceful shutdown signal to its
-                # children; signaling the whole group here would deliver two.
-                process.send_signal(signal.SIGINT)
-                process.wait(timeout=10)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
-                pass
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            process.wait()
+            stop_launch(process)
             executor.shutdown()
             observer.destroy_node()
             rclpy.shutdown(context=context)
