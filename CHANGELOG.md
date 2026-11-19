@@ -31,20 +31,7 @@
 ### Fixed
 
 - Refresh the shell's CMake lookup after upgrading it in Ubuntu 24.04 Docker builds. [Lyrical]
-- Keep Fast DDS CPU transport available when CUDA libraries are installed but
-  no GPU is visible, while preserving explicit CUDA allocation errors. [Lyrical]
-- Include standard ROS CLI commands, Nav2/RViz, native runtime prerequisites,
-  and navigation startup checks in Docker exports; update Carter's Lyrical
-  behavior-tree parameters. [Lyrical, NVBug 7108506]
-- Make Pixi simulator tasks expose ROS shared libraries while preserving Kit's
-  Python library and existing overlay order. [Lyrical, NVBug 7108556]
-- Bundle Python 3.12 and its dependencies in Docker exports, with private
-  `libpython` paths that preserve Isaac Sim's runtime. [Lyrical, NVBug 7102851]
-- `isaacsim_bringup`: Limit distro selection to Jazzy and Lyrical, remove stale
-  Humble guidance, and preserve cleanup of previously sourced ROS paths when
-  using bundled libraries. [Jazzy, Lyrical, NVBug 7040082]
-- Link native workspace setup to the Isaac Sim ROS installation guide, which
-  documents dependency installation before colcon. [Lyrical, NVBug 7091164]
+- Resolve the H1 controller's PyTorch dependency through apt on Ubuntu 26.04. [Lyrical]
 - `isaacsim_clearpath_nav2`: The DD100 costmap footprint now matches the Dingo-D chassis. [Jazzy, Lyrical]
 - `isaacsim_clearpath_nav2`: Resolve `params_file` substitutions before Nav2 rewrites the YAML, so substituted values
   keep their types. [Jazzy, Lyrical]

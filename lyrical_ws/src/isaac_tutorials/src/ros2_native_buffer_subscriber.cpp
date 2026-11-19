@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "rclcpp/rclcpp.hpp"
+#include "rmw/rmw.h"
 #include "rosidl_buffer/buffer.hpp"
+#include "rosidl_buffer_backend_registry/buffer_backend_registry.hpp"
 #include "sensor_msgs/msg/image.hpp"
 
 #include <chrono>
@@ -12,6 +14,35 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+
+namespace
+{
+void verify_cuda_backend()
+{
+    const char* identifier = rmw_get_implementation_identifier();
+    const std::string middleware = identifier ? identifier : "<unknown>";
+    if (middleware != "rmw_fastrtps_cpp")
+    {
+        throw std::runtime_error("Isaac Sim CUDA image transport requires rmw_fastrtps_cpp; active RMW is '" + middleware +
+                                 "'. Select Fast DDS in both the simulator and subscriber terminals "
+                                 "with RMW_IMPLEMENTATION=rmw_fastrtps_cpp. In Pixi shells, also unset LD_PRELOAD.");
+    }
+
+    try
+    {
+        rosidl_buffer_backend_registry::BufferBackendRegistry registry;
+        if (!registry.create_backend_instance("cuda"))
+        {
+            throw std::runtime_error("The ROSIDL registry returned no CUDA backend.");
+        }
+    }
+    catch (const std::exception& error)
+    {
+        throw std::runtime_error(std::string("Cannot load the ROSIDL CUDA buffer plugin. Install cuda_buffer_backend ") +
+                                 "and source its Lyrical prefix in the subscriber terminal. " + error.what());
+    }
+}
+} // namespace
 
 class NativeBufferImageSubscriber : public rclcpp::Node
 {
@@ -37,6 +68,11 @@ public:
             throw std::invalid_argument("frame counts, dimensions, and timeout_seconds must be positive");
         }
 
+        if (backend_ == "cuda")
+        {
+            verify_cuda_backend();
+        }
+
         rclcpp::SubscriptionOptions options;
         options.acceptable_buffer_backends = backend_;
 
@@ -48,6 +84,11 @@ public:
 
         RCLCPP_INFO(get_logger(), "Waiting for at least %dx%d sensor_msgs/msg/Image frames using backend '%s'",
                     min_width_, min_height_, backend_.c_str());
+    }
+
+    bool finished() const
+    {
+        return finished_;
     }
 
     bool succeeded() const
@@ -64,7 +105,6 @@ private:
         }
         finished_ = true;
         RCLCPP_ERROR(get_logger(), "%s", reason.c_str());
-        rclcpp::shutdown();
     }
 
     void on_image(const sensor_msgs::msg::Image& message)
@@ -126,7 +166,6 @@ private:
                     static_cast<unsigned long long>(checksum_));
         succeeded_ = true;
         finished_ = true;
-        rclcpp::shutdown();
     }
 
     void on_timeout()
@@ -154,16 +193,23 @@ private:
 int main(int argc, char* argv[])
 {
     rclcpp::init(argc, argv);
+    int exit_code = 1;
     try
     {
         auto node = std::make_shared<NativeBufferImageSubscriber>();
-        rclcpp::spin(node);
-        return node->succeeded() ? 0 : 1;
+        rclcpp::executors::SingleThreadedExecutor executor;
+        executor.add_node(node);
+        while (rclcpp::ok() && !node->finished())
+        {
+            executor.spin_once();
+        }
+        exit_code = node->succeeded() ? 0 : 1;
     }
     catch (const std::exception& error)
     {
         RCLCPP_ERROR(rclcpp::get_logger("native_buffer_image_subscriber"), "%s", error.what());
-        rclcpp::shutdown();
-        return 1;
     }
+    // Release the executor's final Image before shutdown unloads its buffer backend.
+    rclcpp::shutdown();
+    return exit_code;
 }
