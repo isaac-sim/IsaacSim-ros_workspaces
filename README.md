@@ -22,9 +22,6 @@ Windows includes the buffer message package and supports CPU buffer transport;
 the CUDA backend still requires an upstream Windows port. The Docker workflow
 below includes its own CUDA backend.
 
-For native ROS workspace setup, follow the
-[Isaac Sim ROS installation guide](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_ros.html#isaac-sim-ros-workspace-setup).
-
 ## Docker builds
 
 Build Lyrical for Ubuntu 24.04 or 26.04 with:
