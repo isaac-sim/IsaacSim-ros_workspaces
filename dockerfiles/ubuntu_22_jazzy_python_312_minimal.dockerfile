@@ -181,7 +181,7 @@ RUN find /workspace/${ROS_ROOT}/src -name rclpy -type d | xargs -I{} /bin/bash -
 
 RUN rosdep init && rosdep update
 
-RUN apt update && apt install -y libcap-dev libexpected-dev && rm -rf /var/lib/apt/lists/*
+RUN apt update && apt install --no-install-recommends -y libcap-dev libexpected-dev && rm -rf /var/lib/apt/lists/*
 
 # Make sure PYTHONPATH includes the correct site-packages
 ENV PYTHONPATH=/usr/local/lib/python3.12/dist-packages

@@ -157,7 +157,7 @@ RUN mkdir -p ${ROS_ROOT}/src && \
 
 RUN rosdep init && rosdep update
 
-RUN apt update && apt install -y libcap-dev libexpected-dev && rm -rf /var/lib/apt/lists/*
+RUN apt update && apt install --no-install-recommends -y libcap-dev libexpected-dev && rm -rf /var/lib/apt/lists/*
 
 # Use logging to help debug build issues
 RUN cd ${ROS_ROOT} && colcon build --merge-install

@@ -86,40 +86,39 @@ if [ -z "$ROS_DISTRO" ]; then
     echo "No ROS distro specified, defaulting to $ROS_DISTRO based on Ubuntu version"
 fi
 
-# Validate the combination of Ubuntu version and ROS distro
-if [ "$ROS_DISTRO" = "jazzy" ] && [ "$UBUNTU_VERSION" != "22.04" ] && [ "$UBUNTU_VERSION" != "24.04" ]; then
-    echo "Error: ROS Jazzy is only supported on Ubuntu 22.04 or 24.04"
-    exit 1
-fi
-
-if [ "$ROS_DISTRO" = "lyrical" ] && [ "$UBUNTU_VERSION" != "24.04" ] && [ "$UBUNTU_VERSION" != "26.04" ]; then
-    echo "Error: ROS Lyrical is only supported on Ubuntu 24.04 or 26.04"
-    exit 1
-fi
-
 DOCKER_BUILD_ARGS=()
+OUTPUT_DIR="$ROS_DISTRO"
+RUNTIME_INSTALLER=""
 
-# Select the appropriate Docker file
+# Validate the distro/version pair and select its build and export settings.
 if [ "$ROS_DISTRO" = "jazzy" ]; then
     if [ "$UBUNTU_VERSION" = "22.04" ]; then
         DOCKERFILE="dockerfiles/ubuntu_22_jazzy_python_312_minimal.dockerfile"
         echo "Using Ubuntu 22.04 with ROS Jazzy"
     elif [ "$UBUNTU_VERSION" = "24.04" ]; then
-        DOCKERFILE="dockerfiles/ubuntu_24_jazzy_python_312_minimal.dockerfile" 
+        DOCKERFILE="dockerfiles/ubuntu_24_jazzy_python_312_minimal.dockerfile"
         echo "Using Ubuntu 24.04 with ROS Jazzy"
+    else
+        echo "Error: ROS Jazzy is only supported on Ubuntu 22.04 or 24.04"
+        exit 1
     fi
 elif [ "$ROS_DISTRO" = "lyrical" ]; then
     DOCKERFILE="dockerfiles/ubuntu_24_26_lyrical_minimal.dockerfile"
     PYTHON_VERSION="3.12"
     if [ "$UBUNTU_VERSION" = "24.04" ]; then
         BASE_IMAGE="nvidia/cuda:12.8.1-devel-ubuntu24.04"
-    else
+    elif [ "$UBUNTU_VERSION" = "26.04" ]; then
         BASE_IMAGE="ubuntu:${UBUNTU_VERSION}"
+    else
+        echo "Error: ROS Lyrical is only supported on Ubuntu 24.04 or 26.04"
+        exit 1
     fi
     DOCKER_BUILD_ARGS+=(
         --build-arg "BASE_IMAGE=${BASE_IMAGE}"
         --build-arg "PYTHON_VERSION=${PYTHON_VERSION}"
     )
+    OUTPUT_DIR="${ROS_DISTRO}_ubuntu_${UBUNTU_VERSION%.*}"
+    RUNTIME_INSTALLER="${SCRIPT_DIR}/build_ws/${OUTPUT_DIR}/${ROS_DISTRO}_ws/install/install_runtime_dependencies.sh"
     echo "Using Ubuntu ${UBUNTU_VERSION} with ROS Lyrical and Python ${PYTHON_VERSION}"
 else
     echo "Unsupported ROS distro: $ROS_DISTRO"
@@ -131,10 +130,6 @@ fi
 docker build . --network=host $NO_CACHE "${DOCKER_BUILD_ARGS[@]}" -f $DOCKERFILE -t isaac_sim_ros:ubuntu_${UBUNTU_VERSION%.*}_${ROS_DISTRO}
 
 # Prepare the target directory
-OUTPUT_DIR="${ROS_DISTRO}"
-if [ "$ROS_DISTRO" = "lyrical" ]; then
-    OUTPUT_DIR="${ROS_DISTRO}_ubuntu_${UBUNTU_VERSION%.*}"
-fi
 rm -rf build_ws/${OUTPUT_DIR}
 mkdir -p build_ws/${OUTPUT_DIR}
 
@@ -148,8 +143,7 @@ docker cp $(docker create --rm isaac_sim_ros:ubuntu_${UBUNTU_VERSION%.*}_${ROS_D
 popd
 
 echo "Build complete for $ROS_DISTRO on Ubuntu $UBUNTU_VERSION"
-if [ "$ROS_DISTRO" = "lyrical" ]; then
-    RUNTIME_INSTALLER="${SCRIPT_DIR}/build_ws/${OUTPUT_DIR}/${ROS_DISTRO}_ws/install/install_runtime_dependencies.sh"
+if [ -n "$RUNTIME_INSTALLER" ]; then
     echo "Before sourcing these artifacts on a matching Ubuntu host, install their native runtime prerequisites."
     echo "Review the package list without installing anything:"
     printf '  bash %q --print\n' "$RUNTIME_INSTALLER"

@@ -26,6 +26,7 @@ for package in "${packages[@]}"; do
         nvidia-driver*|nvidia-dkms*|nvidia-kernel*|nvidia-utils*|nvidia-compute-utils*|nvidia-headless*|nvidia-open*|nvidia-firmware*|libnvidia-*|libcuda1|libcuda1-*|cuda-drivers*|linux-modules-nvidia*)
             echo "GPU driver packages must be managed separately: $package" >&2
             exit 1 ;;
+        *) ;;
     esac
 done
 if [[ "${1:-}" == --print && $# == 1 ]]; then
