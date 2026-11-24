@@ -4,6 +4,7 @@ project(isaac_tutorials)
 find_package(ament_cmake REQUIRED)
 find_package(rclpy REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rcpputils REQUIRED)
 find_package(rmw_implementation REQUIRED)
 find_package(rosidl_buffer REQUIRED)
 find_package(rosidl_buffer_backend_registry REQUIRED)
@@ -13,6 +14,7 @@ add_executable(ros2_native_buffer_subscriber src/ros2_native_buffer_subscriber.c
 target_compile_features(ros2_native_buffer_subscriber PRIVATE cxx_std_17)
 target_link_libraries(ros2_native_buffer_subscriber PRIVATE
   rclcpp::rclcpp
+  rcpputils::rcpputils
   rmw_implementation::rmw_implementation
   rosidl_buffer::rosidl_buffer
   rosidl_buffer_backend_registry::rosidl_buffer_backend_registry

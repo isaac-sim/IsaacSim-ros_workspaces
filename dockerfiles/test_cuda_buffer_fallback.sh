@@ -20,8 +20,11 @@ docker run --rm -i --network none "${docker_args[@]}" --entrypoint /bin/bash \
     "$image" -s <<'CHECK'
 set -eo pipefail
 source /workspace/lyrical_ws/install/setup.bash
+# A same-version loopback can pass even when the release bridge rejects its frames.
+grep -Fq '<version>9.4.10</version>' /workspace/lyrical_ws/install/share/rmw_fastrtps_cpp/package.xml
 cmake -S /tmp/fallback-src -B /tmp/fallback-build -DCMAKE_BUILD_TYPE=Release
 cmake --build /tmp/fallback-build --parallel 2
+/tmp/fallback-build/test_ipc_dispatcher_lifetime
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp ROS_DOMAIN_ID=173 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 /tmp/fallback-build/cuda_buffer_capability
 run_roundtrip() {
@@ -38,6 +41,17 @@ if [[ "$FALLBACK_TEST_MODE" == gpu ]]; then
     run_roundtrip -cuda
 fi
 export CUDA_VISIBLE_DEVICES=-1
+if [[ "$FALLBACK_TEST_MODE" == gpu ]]; then
+    # Keep the driver and plugin loadable while hiding devices from this process.
+    # With a healthy local GPU, a missing publisher would use the 60-second deadline.
+    status=0
+    source /workspace/build_ws/install/local_setup.bash
+    output=$(timeout 10s ros2 run isaac_tutorials ros2_native_buffer_subscriber \
+        --ros-args -p backend:=cuda 2>&1) || status=$?
+    echo "$output"
+    test "$status" -eq 1
+    grep -Fq 'Local CUDA image IPC unavailable' <<< "$output"
+fi
 /tmp/fallback-build/cuda_buffer_cpu_roundtrip no-device
 run_roundtrip
 CHECK

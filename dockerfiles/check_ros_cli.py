@@ -56,6 +56,9 @@ def main() -> None:
         entry.load()
         run_cli(name, "--help")
 
+    for command in (["fastdds", "shm", "--help"], ["ros-discovery", "--help"]):
+        subprocess.run(command, check=True, timeout=30)
+
     with tempfile.TemporaryDirectory(prefix="ros-cli-check-") as temporary:
         root = Path(temporary)
         launch_file = root / "check.launch.xml"

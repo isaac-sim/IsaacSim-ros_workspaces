@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "rclcpp/rclcpp.hpp"
+#ifdef __linux__
+#    include "rcpputils/shared_library.hpp"
+#endif
 #include "rmw/rmw.h"
 #include "rosidl_buffer/buffer.hpp"
 #include "rosidl_buffer_backend_registry/buffer_backend_registry.hpp"
@@ -17,6 +20,57 @@
 
 namespace
 {
+#ifdef __linux__
+void verify_local_cuda_ipc()
+{
+    // The plugin can be installed after this tutorial is built. Query the Linux
+    // CUDA Driver API dynamically so CPU-only builds do not need the CUDA toolkit.
+    rcpputils::SharedLibrary driver("libcuda.so.1");
+    const auto initialize = reinterpret_cast<int (*)(unsigned int)>(driver.get_symbol("cuInit"));
+    const auto get_context = reinterpret_cast<int (*)(void**)>(driver.get_symbol("cuCtxGetCurrent"));
+    const auto get_context_device = reinterpret_cast<int (*)(int*)>(driver.get_symbol("cuCtxGetDevice"));
+    const auto get_device = reinterpret_cast<int (*)(int*, int)>(driver.get_symbol("cuDeviceGet"));
+    const auto get_attribute = reinterpret_cast<int (*)(int*, int, int)>(driver.get_symbol("cuDeviceGetAttribute"));
+    const auto get_error = reinterpret_cast<int (*)(int, const char**)>(driver.get_symbol("cuGetErrorString"));
+    const auto check = [&](int result, const char* operation)
+    {
+        if (result != 0)
+        {
+            const char* detail = nullptr;
+            get_error(result, &detail);
+            throw std::runtime_error(std::string("Local CUDA image IPC unavailable: ") + operation + ": " +
+                                     (detail ? detail : std::to_string(result)));
+        }
+    };
+
+    check(initialize(0), "cannot initialize the CUDA driver");
+    // The CUDA runtime uses the calling thread's current context when one is set.
+    void* context = nullptr;
+    int device = 0;
+    check(get_context(&context), "cannot query the current CUDA context");
+    if (context)
+    {
+        check(get_context_device(&device), "cannot query the selected CUDA device");
+    }
+    else
+    {
+        check(get_device(&device, 0), "cannot select a visible CUDA device");
+    }
+    // CU_DEVICE_ATTRIBUTE_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED is part of the driver ABI:
+    // https://docs.nvidia.com/cuda/cuda-driver-api/cuda_driver_api/group__CUDA__TYPES.html
+    // The subscriber maps an imported allocation. Export capability is a publisher requirement.
+    constexpr int virtual_memory_management_supported = 102;
+    int vmm = 0;
+    check(get_attribute(&vmm, virtual_memory_management_supported, device),
+          "cannot query CUDA virtual memory management");
+    if (!vmm)
+    {
+        throw std::runtime_error("Local CUDA image IPC unavailable: CUDA device " + std::to_string(device) +
+                                 " does not support CUDA virtual memory management.");
+    }
+}
+#endif
+
 void verify_cuda_backend()
 {
     const char* identifier = rmw_get_implementation_identifier();
@@ -41,6 +95,9 @@ void verify_cuda_backend()
         throw std::runtime_error(std::string("Cannot load the ROSIDL CUDA buffer plugin. Install cuda_buffer_backend ") +
                                  "and source its Lyrical prefix in the subscriber terminal. " + error.what());
     }
+#ifdef __linux__
+    verify_local_cuda_ipc();
+#endif
 }
 } // namespace
 
@@ -170,7 +227,14 @@ private:
 
     void on_timeout()
     {
-        fail("Benchmark did not complete within " + std::to_string(timeout_seconds_) + " seconds");
+        std::string reason = "Benchmark did not complete within " + std::to_string(timeout_seconds_) + " seconds";
+        if (backend_ == "cuda" && !payload_materialized_)
+        {
+            reason +=
+                ". No CUDA frame was delivered. Check that the publisher is running and both endpoints use "
+                "compatible rmw_fastrtps_cpp versions. The 9.4.10 and 9.4.11 accelerated wire formats differ.";
+        }
+        fail(reason);
     }
 
     std::string backend_;

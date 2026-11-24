@@ -24,13 +24,13 @@
 	url = https://github.com/NVIDIA-ISAAC-ROS/greenwave_monitor.git
 	branch = main
 [submodule "lyrical_ws/src/pal_statistics"]
-	path = lyrical_ws/src/pal_statistics
+	path = dockerfiles/lyrical_src/pal_statistics
 	url = https://github.com/pal-robotics/pal_statistics.git
 [submodule "lyrical_ws/src/ros2_control"]
-	path = lyrical_ws/src/ros2_control
+	path = dockerfiles/lyrical_src/ros2_control
 	url = https://github.com/ros-controls/ros2_control.git
 [submodule "lyrical_ws/src/ros2_control_cmake"]
-	path = lyrical_ws/src/ros2_control_cmake
+	path = dockerfiles/lyrical_src/ros2_control_cmake
 	url = https://github.com/ros-controls/ros2_control_cmake.git
 [submodule "lyrical_ws/src/moveit/moveit_resources"]
 	path = lyrical_ws/src/moveit/moveit_resources

@@ -29,18 +29,17 @@ pixi install --locked
 pixi run build
 ```
 
-The build uses packaged ROS control and statistics dependencies, ignoring their
-duplicate local sources. Those submodules remain available to the separate
-Docker workflow. The local MoveIt resource packages are built as intentional
-overrides to retain the tutorial assets.
+Debian and Pixi build the packages in `src`, including the local MoveIt tutorial
+resources. Both use packaged ros2_control and pal_statistics. Docker also builds
+the pinned sources in `dockerfiles/lyrical_src` at the repository root.
 
-Like Jazzy, the build task calls colcon directly. Lyrical builds packages
-sequentially with four compilation jobs; its build settings and source
-exclusions are in `pixi.toml`.
+The Pixi task in `pixi.toml` runs colcon sequentially with four compilation jobs.
 
 ## Migrating an existing source-underlay checkout
 
-Run these commands from a fresh terminal in `lyrical_ws`:
+Before rebuilding, check `src` for old submodule directories as described in the
+[workspace setup instructions](../README.md). Run these commands from a fresh
+terminal in `lyrical_ws`:
 
 ```bash
 pixi install --locked

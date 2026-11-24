@@ -11,6 +11,7 @@ image="${1:-isaac_sim_ros:ubuntu_26_lyrical}"
 
 docker run --rm -i --network none --entrypoint /bin/bash \
     --mount "type=bind,src=${script_dir}/package_python_runtime.py,dst=/tmp/package_python_runtime.py,readonly" \
+    --mount "type=bind,src=${script_dir}/check_greenwave_dashboard.sh,dst=/tmp/check_greenwave_dashboard.sh,readonly" \
     "$image" -s <<'BASH'
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
@@ -70,6 +71,31 @@ print('Relocated CPython 3.12 imports dependencies and serializes generated ROS 
 PY
 ros2 pkg prefix isaac_ros2_messages
 ros2 pkg prefix greenwave_monitor
+# The discovery wrapper must forward a filename containing spaces as one argument.
+missing_profile='/tmp/missing Fast DDS profile.xml'
+if discovery_error="$(ros-discovery --xml-file "$missing_profile" 2>&1)"; then
+    echo "Discovery server accepted a missing XML profile" >&2
+    exit 1
+fi
+grep -Fq "$missing_profile" <<< "$discovery_error"
+bash /tmp/check_greenwave_dashboard.sh
+
+# Exercise a silent nonzero frontend exit after it renders and processes q.
+# Only the relocated module in this disposable container is modified.
+frontend="$(python3.12 -c 'import importlib.util; print(importlib.util.find_spec("greenwave_monitor.ncurses_frontend").origin)')"
+cat >> "$frontend" <<'PYTHON'
+
+if __name__ == '__main__':
+    raise SystemExit(23)
+PYTHON
+status=0
+bash /tmp/check_greenwave_dashboard.sh >/tmp/greenwave-negative.log 2>&1 || status=$?
+if (( status != 23 )); then
+    cat /tmp/greenwave-negative.log >&2
+    echo "Expected dashboard exit 23 from the failed frontend, got $status" >&2
+    exit 1
+fi
+echo "Greenwave propagated the failed frontend exit status"
 '/tmp/export with spaces/isaac_sim_ros_ws/install/bin/check_exported_python'
 CHECK
 BASH

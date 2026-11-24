@@ -41,7 +41,8 @@ ros-lyrical-nav2-bringup = "*"
 ros-lyrical-navigation2 = "*"
 ros-lyrical-pal-statistics = "*"
 ros-lyrical-pointcloud-to-laserscan = "*"
-ros-lyrical-rmw-fastrtps-cpp = "*"
+# Keep CUDA image descriptors compatible with the bundled Isaac Sim 6.3 bridge.
+ros-lyrical-rmw-fastrtps-cpp = "==9.4.10"
 ros-lyrical-rmw-zenoh-cpp = "*"
 ros-lyrical-robot-state-publisher = "*"
 ros-lyrical-ros2-control = "*"
@@ -103,8 +104,8 @@ torch = { version = "==2.11.0", index = "https://download.pytorch.org/whl/cu128"
 
 [tasks]
 # Use packaged ros2_control/pal_statistics; keep the local tutorial resources.
-build = { cmd = "colcon build --base-paths src --packages-ignore controller_interface controller_manager controller_manager_msgs hardware_interface hardware_interface_testing joint_limits pal_statistics pal_statistics_msgs ros2_control ros2_control_cmake ros2_control_test_assets ros2controlcli rqt_controller_manager transmission_interface --merge-install --executor sequential --allow-overriding moveit_resources moveit_resources_panda_description moveit_resources_panda_moveit_config --cmake-args -DBUILD_TESTING=OFF -DCMAKE_C_STANDARD=17 -DCMAKE_CXX_STANDARD=20 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY", description = "Build the ROS workspace", env = { CMAKE_BUILD_PARALLEL_LEVEL = "4", MAKEFLAGS = "-j4" } }
-test = { cmd = "colcon test --base-paths src --packages-ignore controller_interface controller_manager controller_manager_msgs hardware_interface hardware_interface_testing joint_limits pal_statistics pal_statistics_msgs ros2_control ros2_control_cmake ros2_control_test_assets ros2controlcli rqt_controller_manager transmission_interface", description = "Run tests for the workspace" }
+build = { cmd = "colcon build --merge-install --executor sequential --allow-overriding moveit_resources moveit_resources_panda_description moveit_resources_panda_moveit_config --cmake-args -DBUILD_TESTING=OFF -DCMAKE_C_STANDARD=17 -DCMAKE_CXX_STANDARD=20 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY", description = "Build the ROS workspace", env = { CMAKE_BUILD_PARALLEL_LEVEL = "4", MAKEFLAGS = "-j4" } }
+test = { cmd = "colcon test --merge-install --return-code-on-test-failure", description = "Run tests for the workspace" }
 clean = { cmd = "rm -rf build install log", description = "Clean build artifacts (build, install, log directories)" }
 zenoh = "ros2 run rmw_zenoh_cpp rmw_zenohd"
 
@@ -113,7 +114,7 @@ sim = "bash scripts/run_isaac_sim.sh sim"
 headless = "bash scripts/run_isaac_sim.sh headless"
 
 [target.win-64.tasks]
-build = { cmd = "colcon build --base-paths src --packages-ignore controller_interface controller_manager controller_manager_msgs hardware_interface hardware_interface_testing joint_limits pal_statistics pal_statistics_msgs ros2_control ros2_control_cmake ros2_control_test_assets ros2controlcli rqt_controller_manager transmission_interface --merge-install --executor sequential --allow-overriding moveit_resources moveit_resources_panda_description moveit_resources_panda_moveit_config --cmake-args -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_C_STANDARD=17 -DCMAKE_CXX_STANDARD=20 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY \"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=$PIXI_PROJECT_ROOT/patches/ros2.windows-python-sync.cmake\"", description = "Build the ROS workspace", env = { CMAKE_BUILD_PARALLEL_LEVEL = "4" } }
+build = { cmd = "colcon build --merge-install --executor sequential --allow-overriding moveit_resources moveit_resources_panda_description moveit_resources_panda_moveit_config --cmake-args -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_C_STANDARD=17 -DCMAKE_CXX_STANDARD=20 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY \"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=$PIXI_PROJECT_ROOT/patches/ros2.windows-python-sync.cmake\"", description = "Build the ROS workspace", env = { CMAKE_BUILD_PARALLEL_LEVEL = "4" } }
 check = "$isaac_sim_package_path\\isaac-sim.compatibility_check.bat"
 sim = "$isaac_sim_package_path\\isaac-sim.bat --/isaac/startup/ros_bridge_extension=isaacsim.ros2.bridge"
 headless = "$isaac_sim_package_path\\isaac-sim.streaming.bat --/isaac/startup/ros_bridge_extension=isaacsim.ros2.bridge"

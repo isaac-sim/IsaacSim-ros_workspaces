@@ -30,6 +30,8 @@
 
 ### Fixed
 
+- Fix native rosdep installation of `ros2_control_cmake` and other packaged dependencies by keeping
+  Docker-only sources outside `lyrical_ws/src`. [Lyrical]
 - Refresh the shell's CMake lookup after upgrading it in Ubuntu 24.04 Docker builds. [Lyrical]
 - Resolve the H1 controller's PyTorch dependency through apt on Ubuntu 26.04. [Lyrical]
 - `isaacsim_clearpath_nav2`: The DD100 costmap footprint now matches the Dingo-D chassis. [Jazzy, Lyrical]

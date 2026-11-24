@@ -46,6 +46,39 @@ def rewrite_entry_points(install_root: Path, version: str) -> None:
         path.write_bytes(shebang + b"\n" + remainder)
 
 
+def configure_shell_launchers(underlay: Path, overlay: Path, version: str) -> None:
+    """Pin Python children of installed shell entry points to the exported runtime."""
+    dashboard = overlay / "greenwave_monitor/lib/greenwave_monitor/ncurses_dashboard"
+    for path in (dashboard, underlay / "bin/fastdds", underlay / "bin/ros-discovery"):
+        source = path.read_text()
+        # These are released scripts with known command lines. Fail the export
+        # if upstream changes how one of them invokes its Python child.
+        if path == dashboard:
+            arguments = r"-m[ \t]+greenwave_monitor\.ncurses_frontend"
+        else:
+            arguments = re.escape('"$dir/../tools/fastdds/fastdds.py"')
+            # Preserve spaces, glob characters and empty arguments from the CLI.
+            source = source.replace(" ${@}\n", ' "$@"\n')
+        source, count = re.subn(
+            rf"^([ \t]*(?:exec[ \t]+)?)(?:python3|python{re.escape(version)})(?=[ \t]+{arguments}(?:[ \t]|$))",
+            rf"\g<1>python{version}",
+            source,
+            flags=re.MULTILINE,
+        )
+        if count != 1:
+            raise ValueError(f"{path}: expected one invocation of the Python entry point, found {count}")
+        if path == dashboard:
+            # The pinned launcher's cleanup calls exit 0, masking Python failures.
+            source = source.replace("\n\texit 0\n}", '\n\texit "$1"\n}')
+            traps = """trap 'cleanup "$?"' EXIT
+trap 'exit 130' SIGINT
+trap 'exit 143' SIGTERM"""
+            source = source.replace("trap cleanup SIGINT SIGTERM EXIT", traps)
+            if source.count('\n\texit "$1"\n}') != 1 or source.count(traps) != 1:
+                raise ValueError(f"{path}: unrecognized cleanup trap")
+        path.write_text(source)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("underlay", type=Path)
@@ -77,6 +110,8 @@ def main() -> None:
     shutil.copytree(sysconfig.get_path("stdlib"), runtime_lib, dirs_exist_ok=True)
     for source in {sysconfig.get_path("purelib"), sysconfig.get_path("platlib")}:
         shutil.copytree(source, runtime_lib / "dist-packages", dirs_exist_ok=True)
+
+    configure_shell_launchers(args.underlay, args.overlay, version)
 
     for root in (args.underlay, args.overlay):
         # The two install trees are renamed independently when exported, so
