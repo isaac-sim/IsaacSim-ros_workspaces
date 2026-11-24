@@ -31,6 +31,7 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>rclcpp</depend>
+  <depend>rcpputils</depend>
   <depend>rmw_implementation</depend>
   <depend>rosidl_buffer</depend>
   <depend>rosidl_buffer_backend_registry</depend>

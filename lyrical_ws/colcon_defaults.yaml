@@ -1,0 +1,5 @@
+build: &overlay
+  base-paths: [src]
+list: *overlay
+test: *overlay
+graph: *overlay

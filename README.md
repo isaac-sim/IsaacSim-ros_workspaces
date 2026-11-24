@@ -6,6 +6,31 @@ This repository contains two workspaces: `jazzy_ws` (ROS 2 Jazzy) and `lyrical_w
 
 When cloning this repository, both workspaces are downloaded. Depending on which ROS distro you are using, follow the [setup instructions](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_ros.html#setting-up-workspaces) for building your specific workspace.
 
+Debian and Pixi build the same Lyrical packages. Both use ros2_control and
+pal_statistics from their ROS underlays. Docker builds those dependencies from
+the pinned sources in `dockerfiles/lyrical_src`. The Isaac Sim 6.3 bridge,
+Docker export and locked Pixi environment use `rmw_fastrtps_cpp` 9.4.10.
+For native CUDA image transport, use a compatible RMW on both endpoints. Version 9.4.11 changed the wire
+format for accelerated messages.
+
+When updating an existing checkout, run `git submodule update --init --recursive`
+from the repository root. Git can leave untracked copies of `pal_statistics`,
+`ros2_control`, and `ros2_control_cmake` in `lyrical_ws/src`. If any are still
+there, move them outside the workspace before running rosdep or colcon. Both
+tools discover packages in those directories.
+
+To install the native dependencies, run the following in
+`lyrical_ws` with `/opt/ros/lyrical/setup.bash` sourced.
+
+```bash
+rosdep install --from-paths src --ignore-src --rosdistro lyrical -y
+source /opt/ros/lyrical/setup.bash  # Load environment hooks from newly installed packages.
+```
+
+If you previously built the 34-package native overlay, move its generated
+`build`, `install`, and `log` directories aside and rebuild in a fresh shell.
+This keeps the old control libraries out of the new overlay.
+
 ## Pixi workspaces
 
 The Pixi workflows are documented separately for [Jazzy](jazzy_ws/README_PIXI.md)

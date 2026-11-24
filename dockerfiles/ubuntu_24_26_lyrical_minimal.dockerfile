@@ -269,10 +269,22 @@ RUN mkdir -p ${ROS_ROOT}/src && \
     ${VIRTUAL_ENV}/bin/vcs import --workers 1 src < ros2.${ROS_DISTRO}.rosinstall && \
     test -n "$(find src -path '*/rosidl_buffer/package.xml' -print -quit)"
 
+# Match the 6.3 bridge's rmw_fastrtps release. Version 9.4.11 added a CDR
+# encapsulation header to CUDA image descriptors that 9.4.10 cannot exchange.
+RUN cd "${ROS_ROOT}" && \
+    for package in rmw_fastrtps_cpp rmw_fastrtps_dynamic_cpp rmw_fastrtps_shared_cpp; do \
+        release="release/${ROS_DISTRO}/${package}" && \
+        tag="${release}/9.4.10-1" && \
+        git -C "src/rmw_fastrtps/${package}" checkout --detach "${tag}" && \
+        sed -i "s|^    version: ${release}/.*|    version: ${tag}|" "ros2.${ROS_DISTRO}.rosinstall" && \
+        grep -Fxq "    version: ${tag}" "ros2.${ROS_DISTRO}.rosinstall" || exit 1; \
+    done
+
 # CPU endpoints also discover the CUDA plugin on hosts without visible GPUs.
-COPY dockerfiles/patches/cuda_buffer_cpu_fallback.patch /tmp/cuda_buffer_cpu_fallback.patch
+# Backport ros2/rosidl_buffer_backends#29 so the FD worker exits before plugin unload.
+COPY dockerfiles/patches/cuda_buffer_cpu_fallback.patch dockerfiles/patches/cuda_buffer_dispatcher_lifetime.patch /tmp/
 RUN git -C "${ROS_ROOT}/src/rosidl_buffer_backends/cuda_buffer" \
-    apply /tmp/cuda_buffer_cpu_fallback.patch
+    apply /tmp/cuda_buffer_cpu_fallback.patch /tmp/cuda_buffer_dispatcher_lifetime.patch
 
 # Keep the released CUDA backend relocatable and shut its recycler down before
 # the CUDA runtime unloads.
@@ -358,6 +370,7 @@ RUN test -f ${ROS_ROOT}/install/lib/libcuda_buffer.so && \
     readelf --wide -Ws ${ROS_ROOT}/install/lib/libcudart.so.12 | grep -Fq 'cudaGetDriverEntryPointByVersion@@libcudart.so.12'
 
 COPY lyrical_ws/src /workspace/build_ws/src
+COPY dockerfiles/lyrical_src /workspace/build_ws/src
 
 RUN /bin/bash -c "source ${ROS_ROOT}/install/setup.sh && \
     cd build_ws && \
@@ -405,3 +418,9 @@ RUN OVERLAY_PYTHON_312="$(find /workspace/build_ws/install \
     test -z "$(find /workspace/build_ws/install \
         \( -path '*python3.14*' -o -name '*.cpython-314-*.so' \) \
         -print -quit)"
+
+# Check the real curses dashboard in a private network namespace so that an
+# existing ROS graph on the build host cannot satisfy the monitor check.
+COPY dockerfiles/check_greenwave_dashboard.sh /tmp/check_greenwave_dashboard.sh
+RUN --network=none env -i HOME=/tmp PATH=/usr/bin:/bin /bin/bash -c "source ${ROS_ROOT}/install/setup.bash && \
+    source /workspace/build_ws/install/local_setup.bash && bash /tmp/check_greenwave_dashboard.sh"
