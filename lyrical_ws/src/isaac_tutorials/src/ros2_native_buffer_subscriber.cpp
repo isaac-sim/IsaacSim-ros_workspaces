@@ -4,6 +4,8 @@
 #include "rclcpp/rclcpp.hpp"
 #ifdef __linux__
 #    include "rcpputils/shared_library.hpp"
+
+#    include <dlfcn.h>
 #endif
 #include "rmw/rmw.h"
 #include "rosidl_buffer/buffer.hpp"
@@ -174,7 +176,15 @@ private:
         const std::string actual_backend = message.data.get_backend_type();
         if (actual_backend != backend_)
         {
-            fail("Received backend '" + actual_backend + "'; expected '" + backend_ + "'");
+            std::string reason = "Received backend '" + actual_backend + "'; expected '" + backend_ + "'";
+            if (actual_backend == "cpu" && backend_ == "cuda")
+            {
+                reason +=
+                    ". Check that Isaac Sim was launched with ROS_DISTRO=lyrical and "
+                    "RMW_IMPLEMENTATION=rmw_fastrtps_cpp. On Ubuntu 24.04 the launcher defaults to Jazzy. "
+                    "If using Lyrical, check the publisher log for CUDA buffer fallback.";
+            }
+            fail(reason);
             return;
         }
         if (message.width < static_cast<uint32_t>(min_width_) || message.height < static_cast<uint32_t>(min_height_))
@@ -257,6 +267,15 @@ private:
 int main(int argc, char* argv[])
 {
     rclcpp::init(argc, argv);
+#ifdef __linux__
+    // Lyrical's cuda_buffer 0.1.2 leaves its IPC worker running after pluginlib unloads
+    // the backend (ros2/rosidl_buffer_backends#29). Fast DDS can load it for CPU
+    // subscriptions too. Keep the worker's library mapped through process exit.
+    if (void* library = dlopen("libcuda_buffer.so", RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE))
+    {
+        dlclose(library);
+    }
+#endif
     int exit_code = 1;
     try
     {

@@ -30,8 +30,10 @@ pixi run build
 ```
 
 Debian and Pixi build the packages in `src`, including the local MoveIt tutorial
-resources. Both use packaged ros2_control and pal_statistics. Docker also builds
-the pinned sources in `dockerfiles/lyrical_src` at the repository root.
+resources. For the Isaac Sim 6.3 workspace this gives 20 overlay packages with
+either installation. Both use packaged ros2_control and pal_statistics. Docker
+also builds the pinned sources in `dockerfiles/lyrical_src` at the repository
+root.
 
 The Pixi task in `pixi.toml` runs colcon sequentially with four compilation jobs.
 
