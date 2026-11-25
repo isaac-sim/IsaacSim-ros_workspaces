@@ -19,6 +19,7 @@ target_link_libraries(ros2_native_buffer_subscriber PRIVATE
   rosidl_buffer::rosidl_buffer
   rosidl_buffer_backend_registry::rosidl_buffer_backend_registry
   sensor_msgs::sensor_msgs
+  ${CMAKE_DL_LIBS}
 )
 install(TARGETS ros2_native_buffer_subscriber
   DESTINATION lib/${PROJECT_NAME}

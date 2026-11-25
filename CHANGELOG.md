@@ -30,6 +30,10 @@
 
 ### Fixed
 
+- `isaac_tutorials`: Declared the CUDA buffer backend as a runtime dependency so rosdep installs the plugin
+  for the native Ubuntu 26.04 image benchmark. [Lyrical]
+- `ros2_native_buffer_subscriber`: Fixed a shutdown crash with CUDA buffer backend 0.1.2 and added
+  publisher setup guidance when a CUDA subscriber receives a CPU frame. [Lyrical]
 - Fix native rosdep installation of `ros2_control_cmake` and other packaged dependencies by keeping
   Docker-only sources outside `lyrical_ws/src`. [Lyrical]
 - Refresh the shell's CMake lookup after upgrading it in Ubuntu 24.04 Docker builds. [Lyrical]

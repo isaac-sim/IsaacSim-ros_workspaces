@@ -10,8 +10,6 @@ Debian and Pixi build the same Lyrical packages. Both use ros2_control and
 pal_statistics from their ROS underlays. Docker builds those dependencies from
 the pinned sources in `dockerfiles/lyrical_src`. The Isaac Sim 6.3 bridge,
 Docker export and locked Pixi environment use `rmw_fastrtps_cpp` 9.4.10.
-For native CUDA image transport, use a compatible RMW on both endpoints. Version 9.4.11 changed the wire
-format for accelerated messages.
 
 When updating an existing checkout, run `git submodule update --init --recursive`
 from the repository root. Git can leave untracked copies of `pal_statistics`,
@@ -20,12 +18,39 @@ there, move them outside the workspace before running rosdep or colcon. Both
 tools discover packages in those directories.
 
 To install the native dependencies, run the following in
-`lyrical_ws` with `/opt/ros/lyrical/setup.bash` sourced.
+`lyrical_ws` with `/opt/ros/lyrical/setup.bash` sourced. **If the GPU is
+absent or hidden**, add `--skip-keys cuda_buffer_backend` to the rosdep
+command on the first install. Fast DDS discovers installed backends even
+for CPU subscriptions. The stock 0.1.2 backend requires a visible GPU
+for endpoint discovery.
 
 ```bash
 rosdep install --from-paths src --ignore-src --rosdistro lyrical -y
 source /opt/ros/lyrical/setup.bash  # Load environment hooks from newly installed packages.
 ```
+
+On Ubuntu 26.04, rosdep installs `ros-lyrical-cuda-buffer-backend` for the
+native image subscriber. Run `ros2 pkg prefix cuda_buffer_backend` to verify
+that the subscriber shell discovers it.
+
+For the CUDA benchmark with the bundled Isaac Sim 6.3 publisher, also check
+`ros2 pkg xml rmw_fastrtps_cpp --tag version` in the subscriber shell. If it
+prints `9.4.10`, you can run the benchmark. If it prints `9.4.11`, the
+subscriber and bridge use different formats for CUDA buffer descriptors.
+Build the bridge's version once in a separate workspace from a fresh terminal:
+
+```bash
+source /opt/ros/lyrical/setup.bash
+mkdir -p ~/isaac-lyrical-rmw-9.4.10/src
+cd ~/isaac-lyrical-rmw-9.4.10
+git clone --depth 1 --branch 9.4.10 https://github.com/ros2/rmw_fastrtps.git src/rmw_fastrtps
+rosdep install --from-paths src --ignore-src --rosdistro lyrical -y
+colcon build --packages-up-to rmw_fastrtps_cpp --cmake-args -DBUILD_TESTING=OFF
+```
+
+If you built this overlay, source ROS and your Isaac workspace as usual in
+each native benchmark terminal, then run `source ~/isaac-lyrical-rmw-9.4.10/install/local_setup.bash`.
+Verify that `ros2 pkg xml rmw_fastrtps_cpp --tag version` prints `9.4.10`.
 
 If you previously built the 34-package native overlay, move its generated
 `build`, `install`, and `log` directories aside and rebuild in a fresh shell.
