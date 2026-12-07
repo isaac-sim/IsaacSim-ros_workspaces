@@ -371,9 +371,8 @@ class IsaacSimLauncherNode(Node):
         python_script = _resolve_python_script_path(args.python_script)
 
         popen_kwargs = {"shell": True, "env": child_env}
-        if sys.platform == "win32":
-            popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
-        else:
+        # On Windows, keep Isaac Sim in the launch console so it receives Ctrl+C.
+        if sys.platform != "win32":
             popen_kwargs["start_new_session"] = True
 
         if args.standalone != "":
