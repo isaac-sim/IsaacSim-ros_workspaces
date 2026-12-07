@@ -30,6 +30,8 @@
 
 ### Fixed
 
+- `run_isaacsim.py`: Ctrl+C now stops Isaac Sim on Windows. The launcher no longer starts Isaac Sim in a
+  new process group, which blocked console Ctrl+C. [Jazzy, Lyrical]
 - `isaac_tutorials`: Declared the CUDA buffer backend as a runtime dependency so rosdep installs the plugin
   for the native Ubuntu 26.04 image benchmark. [Lyrical]
 - `ros2_native_buffer_subscriber`: Fixed a shutdown crash with CUDA buffer backend 0.1.2 and added
