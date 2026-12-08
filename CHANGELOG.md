@@ -31,6 +31,7 @@
   scenes by default. [Jazzy, Lyrical]
 - `isaacsim_clearpath_nav2`: `dd100_navigation_isaacsim.launch.xml` opens the DD100 warehouse scene by default.
   The `gui` argument is now optional. [Jazzy, Lyrical]
+- Bump versions to 6.3.0. [Jazzy, Lyrical]
 
 ### Fixed
 
