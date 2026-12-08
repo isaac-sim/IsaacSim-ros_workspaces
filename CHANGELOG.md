@@ -27,6 +27,8 @@
   helpers and the separate package skip list. [Lyrical]
 - `isaacsim_clearpath_nav2`: Set `enable_stamped_cmd_vel: false` in `params/dd100/nav2.yaml` to keep plain `Twist`
   commands. [Jazzy, Lyrical]
+- `iw_hub_navigation`, `carter_navigation`: The Isaac Sim combined launch files open the Isaac Sim 6.3
+  scenes by default. [Jazzy, Lyrical]
 
 ### Fixed
 
