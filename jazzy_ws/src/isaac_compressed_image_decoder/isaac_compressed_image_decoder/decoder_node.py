@@ -24,6 +24,7 @@ import av
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.topic_or_service_is_hidden import topic_or_service_is_hidden
 from sensor_msgs.msg import CompressedImage, Image
 
 COMPRESSED_IMAGE_TYPE = "sensor_msgs/msg/CompressedImage"
@@ -80,7 +81,7 @@ class CompressedImageDecoder(Node):
             )
         else:
             if self._output_topic:
-                self.get_logger().warn(
+                self.get_logger().warning(
                     "Ignoring output_topic because input_topic is empty; "
                     "output_topic only applies in single-topic mode."
                 )
@@ -91,7 +92,14 @@ class CompressedImageDecoder(Node):
     def _discover_topics(self) -> None:
         """Subscribe to newly discovered CompressedImage topics."""
         for topic_name, topic_types in self.get_topic_names_and_types():
+            if topic_or_service_is_hidden(topic_name):
+                continue
             if topic_name in self._decoders or COMPRESSED_IMAGE_TYPE not in topic_types:
+                continue
+            # Lyrical also exposes subscription-only buffer transport topics in the graph.
+            if not any(
+                info.topic_type == COMPRESSED_IMAGE_TYPE for info in self.get_publishers_info_by_topic(topic_name)
+            ):
                 continue
             self._add_decoder(topic_name, self._default_output_topic(topic_name))
 
@@ -134,10 +142,8 @@ class CompressedImageDecoder(Node):
             try:
                 new_codec = av.CodecContext.create(codec_name, "r")
             except Exception as exc:  # noqa: BLE001 - PyAV exposes codec/backend-specific exception classes.
-                self.get_logger().warn(f"Failed to create {codec_name} decoder for {input_topic}: {exc}")
+                self.get_logger().warning(f"Failed to create {codec_name} decoder for {input_topic}: {exc}")
                 return
-            if decoder.codec is not None:
-                decoder.codec.close()
             decoder.codec_name = codec_name
             decoder.codec = new_codec
             self.get_logger().info(f"Using {codec_name} decoder for {input_topic}")
@@ -146,7 +152,7 @@ class CompressedImageDecoder(Node):
         try:
             frames = decoder.codec.decode(packet)
         except Exception as exc:  # noqa: BLE001 - PyAV exposes codec/backend-specific exception classes.
-            self.get_logger().warn(f"Failed to decode {codec_name} packet from {input_topic}: {exc}")
+            self.get_logger().warning(f"Failed to decode {codec_name} packet from {input_topic}: {exc}")
             return
 
         for frame in frames:
@@ -176,7 +182,7 @@ class CompressedImageDecoder(Node):
         format_label = msg.format.strip() or "<empty>"
         if format_label not in decoder.warned_formats:
             decoder.warned_formats.add(format_label)
-            self.get_logger().warn(
+            self.get_logger().warning(
                 f"Skipping {input_topic}: unsupported CompressedImage format '{format_label}'. "
                 "Expected h264, h265, or hevc. Set codec:=h264 or codec:=hevc to override."
             )

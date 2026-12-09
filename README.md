@@ -128,6 +128,21 @@ The export includes the C++ `cv_bridge` library for Nav2, without the optional P
 bindings: Ubuntu 26.04's system Boost.Python targets Python 3.14 rather than
 the export's Python 3.12. Use the Pixi workspace if you need Python `cv_bridge`.
 
+## Camera images in RViz2
+
+In a sourced Jazzy or Lyrical workspace, run the command for your camera's ROS message type. Both nodes discover input topics and publish RGB8 images with the source header and frame dimensions. The Pixi workspaces include PyAV. On a native Ubuntu ROS installation, install it with `sudo apt install python3-av`.
+
+| Camera input | Command | Default RGB8 output example |
+| --- | --- | --- |
+| H.264 or HEVC/H.265 in `sensor_msgs/msg/CompressedImage` | `ros2 run isaac_compressed_image_decoder decoder_node` | `/rgb/compressed` → `/rgb` |
+| NV12, NV21, or NV24 in `sensor_msgs/msg/Image` | `ros2 run isaac_image_converter image_converter` | `/camera/nv21` → `/camera/nv21/raw` |
+
+The converter reads the pixel format from each image's `encoding` field. To convert one camera topic and choose the RViz2 display topic, run
+
+```bash
+ros2 run isaac_image_converter image_converter --ros-args -p input_topic:=/camera/nv21 -p output_topic:=/camera/rgb
+```
+
 ## Formatting
 
 Run `./format_code.sh` on Linux/macOS or `.\format_code.bat` on Windows from the repository root, with Python 3.10 or newer installed. Both install the same pinned Black, isort, and clang-format packages into `.venv-format` on first use. Add `--check` to verify formatting without modifying files, or pass file/directory paths to limit the scope (for example, `.\format_code.bat --check lyrical_ws/src/isaac_tutorials`).
