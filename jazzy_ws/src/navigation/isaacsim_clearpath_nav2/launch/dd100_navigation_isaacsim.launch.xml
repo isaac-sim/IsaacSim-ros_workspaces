@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <launch>
-  <arg name="gui" description="Local path to dd100_warehouse_navigation.usda"/>
+  <arg name="gui" default="https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.3/Isaac/Samples/ROS2/Scenario/dd100_warehouse_navigation.usda" description="Path to the Isaac Sim scene"/>
   <arg name="install_path" default="" description="Isaac Sim installation root"/>
   <arg name="custom_args" default=""/>
   <arg name="dds_type" default="" description="Override the RMW implementation with fastdds, cyclonedds, or zenoh."/>

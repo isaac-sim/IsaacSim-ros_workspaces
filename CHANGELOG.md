@@ -29,6 +29,8 @@
   commands. [Jazzy, Lyrical]
 - `iw_hub_navigation`, `carter_navigation`: The Isaac Sim combined launch files open the Isaac Sim 6.3
   scenes by default. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: `dd100_navigation_isaacsim.launch.xml` opens the DD100 warehouse scene by default.
+  The `gui` argument is now optional. [Jazzy, Lyrical]
 
 ### Fixed
 
