@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION &amp; AFFILIATES. All rights reserved.
+  SPDX-License-Identifier: Apache-2.0
+-->
+<package format="3">
+  <name>isaac_image_converter</name>
+  <version>0.1.0</version>
+  <description>Converts NV12, NV21, and NV24 camera images from Isaac Sim to RGB8 ROS images.</description>
+  <maintainer email="isaac-sim-maintainers@nvidia.com">Isaac Sim</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

@@ -19,7 +19,7 @@ package_name = "isaac_compressed_image_decoder"
 
 setup(
     name=package_name,
-    version="0.2.0",
+    version="0.2.1",
     packages=[package_name],
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),

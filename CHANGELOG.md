@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added the `isaac_image_converter` ROS package to discover raw NV12, NV21, and NV24 camera images and publish RGB8 images for RViz2. [Jazzy, Lyrical]
 - `isaacsim_clearpath_nav2`: Added Nav2 support for the Isaac Sim Clearpath Dingo-D (DD100): single-robot and
   hospital/office multi-robot launches, an Isaac Sim combined launch, the DD100 URDF and meshes, maps, and an
   RViz configuration. [Jazzy, Lyrical]
@@ -35,6 +36,7 @@
 
 ### Fixed
 
+- The video decoder now skips subscriber-only and hidden transport topics during discovery, handles unsupported formats on Lyrical, and supports codec changes with newer PyAV versions. [Jazzy, Lyrical]
 - `run_isaacsim.py`: Ctrl+C now stops Isaac Sim on Windows. The launcher no longer starts Isaac Sim in a
   new process group, which blocked console Ctrl+C. [Jazzy, Lyrical]
 - `isaac_tutorials`: Declared the CUDA buffer backend as a runtime dependency so rosdep installs the plugin
