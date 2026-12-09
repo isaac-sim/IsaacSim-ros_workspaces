@@ -31,7 +31,7 @@ SUPPORTED_ROS_DISTROS = ("jazzy", "lyrical")
 
 # Default values
 defaults = {
-    "isaac_sim_version": "6.2.0",
+    "isaac_sim_version": "6.3.0",
     "isaac_sim_path": "",
     "use_internal_libs": False,
     "dds_type": "",
