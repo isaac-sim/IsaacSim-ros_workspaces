@@ -6,7 +6,8 @@
 <launch>
   <arg name="ros2_control_hardware_type" default="isaac"
        description="ROS 2 control hardware interface: mock_components or isaac"/>
-  <arg name="use_sim_time" default="true" description="Use simulation clock if true"/>
+  <arg name="use_sim_time" default="true"
+       description="Use the simulation clock; controllers need an advancing /clock before activation"/>
 
   <let name="robot_description"
        value="$(command '$(find-exec xacro) &quot;$(find-pkg-share isaac_moveit)/config/panda_isaac.urdf.xacro&quot; ros2_control_hardware_type:=$(var ros2_control_hardware_type)')"/>
@@ -23,7 +24,7 @@
 
   <node pkg="tf2_ros" exec="static_transform_publisher"
         name="static_transform_publisher_world_to_robot" output="log"
-        args="0.0 -0.64 0.0 0.0 0.0 0.0 world panda_link0">
+        args="--y -0.64 --frame-id world --child-frame-id panda_link0">
     <param name="use_sim_time" value="$(var use_sim_time)" type="bool"/>
   </node>
 
@@ -49,7 +50,9 @@
   <node pkg="controller_manager" exec="spawner"
         args="joint_state_broadcaster --controller-manager /controller_manager"/>
   <node pkg="controller_manager" exec="spawner"
-        args="panda_arm_controller -c /controller_manager"/>
+        args="panda_arm_controller -c /controller_manager --controller-ros-args=--param --controller-ros-args=use_sim_time:=$(var use_sim_time)">
+    <param from="$(find-pkg-share moveit_resources_panda_moveit_config)/config/ros2_controllers.yaml"/>
+  </node>
   <node pkg="isaac_moveit" exec="gripper_to_isaac" name="gripper_to_isaac" output="screen">
     <param name="use_sim_time" value="$(var use_sim_time)" type="bool"/>
   </node>
