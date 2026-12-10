@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2026-12-10]
 
 ### Added
 
@@ -36,6 +36,9 @@
 
 ### Fixed
 
+- `iw_hub_navigation`: Use `/chassis/odom` for controller feedback and plain `Twist` velocity commands
+  throughout Nav2 to match the Isaac Sim scene, fixing missing odometry feedback and stalled Lyrical
+  navigation. [Jazzy, Lyrical]
 - The video decoder now skips subscriber-only and hidden transport topics during discovery, handles unsupported formats on Lyrical, and supports codec changes with newer PyAV versions. [Jazzy, Lyrical]
 - `run_isaacsim.py`: Ctrl+C now stops Isaac Sim on Windows. The launcher no longer starts Isaac Sim in a
   new process group, which blocked console Ctrl+C. [Jazzy, Lyrical]

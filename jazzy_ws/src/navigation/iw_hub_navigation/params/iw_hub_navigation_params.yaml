@@ -87,6 +87,7 @@ bt_navigator:
 docking_server:
   ros__parameters:
     use_sim_time: True
+    enable_stamped_cmd_vel: false
     controller_frequency: 50.0
     initial_perception_timeout: 5.0
     wait_charge_timeout: 5.0
@@ -141,6 +142,7 @@ docking_server:
 velocity_smoother: 
   ros__parameters: 
     use_sim_time: True
+    enable_stamped_cmd_vel: false
     smoothing_frequency: 20.0 
     scale_velocities: false 
     feedback: "OPEN_LOOP" 
@@ -156,6 +158,8 @@ velocity_smoother:
 controller_server:
   ros__parameters:
     use_sim_time: True
+    enable_stamped_cmd_vel: false
+    odom_topic: /chassis/odom
     controller_frequency: 20.0
     costmap_update_timeout: 0.30
     min_x_velocity_threshold: 0.001
@@ -341,6 +345,7 @@ global_costmap:
 collision_monitor:
   ros__parameters:
     use_sim_time: True
+    enable_stamped_cmd_vel: false
     base_frame_id: "base_link"
     odom_frame_id: "odom"
     cmd_vel_in_topic: "cmd_vel_smoothed"
@@ -417,6 +422,7 @@ smoother_server:
 behavior_server:
   ros__parameters:
     use_sim_time: True
+    enable_stamped_cmd_vel: false
     costmap_topic: local_costmap/costmap_raw
     footprint_topic: local_costmap/published_footprint
     cycle_frequency: 5.0
@@ -451,3 +457,8 @@ waypoint_follower:
       plugin: "nav2_waypoint_follower::WaitAtWaypoint"
       enabled: True
       waypoint_pause_duration: 200
+
+following_server:
+  ros__parameters:
+    use_sim_time: True
+    enable_stamped_cmd_vel: false
