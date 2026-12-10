@@ -36,6 +36,9 @@
 
 ### Fixed
 
+- Windows: `pixi run build` and `pixi run test` now allow local PowerShell scripts for the task only. Under the
+  default Restricted policy, colcon silently skipped the workspace setup scripts, so `ros2_control` built against
+  the RoboStack `pal_statistics` and `ros2_control_node` crashed. Rebuild with `pixi run clean` first. [Jazzy]
 - `iw_hub_navigation`: Use `/chassis/odom` for controller feedback and plain `Twist` velocity commands
   throughout Nav2 to match the Isaac Sim scene, fixing missing odometry feedback and stalled Lyrical
   navigation. [Jazzy, Lyrical]

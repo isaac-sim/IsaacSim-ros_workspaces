@@ -134,8 +134,11 @@ torch = { version = "==2.11.0", index = "https://download.pytorch.org/whl/cu128"
 
 [tasks]
 # ROS
-build = { cmd = "colcon build --merge-install --cmake-args -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY", description = "Build the ROS workspace" }
-test = {cmd = "colcon test", description = "Run tests for the workspace"}
+# From PowerShell, colcon sources generated .ps1 scripts to find workspace packages.
+# The Windows default execution policy (Restricted) blocks them without an error,
+# so CMake uses the RoboStack copies instead. Allow local scripts for these tasks only.
+build = { cmd = "colcon build --merge-install --cmake-args -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DPython_FIND_VIRTUALENV=ONLY -DPython3_FIND_VIRTUALENV=ONLY", description = "Build the ROS workspace", env = { PSExecutionPolicyPreference = "RemoteSigned" } }
+test = { cmd = "colcon test", description = "Run tests for the workspace", env = { PSExecutionPolicyPreference = "RemoteSigned" } }
 clean = {cmd = "rm -rf build install log", description = "Clean build artifacts (build, install, log directories)"}
 zenoh = "ros2 run rmw_zenoh_cpp rmw_zenohd"
 
