@@ -17,6 +17,17 @@ from the repository root. Git can leave untracked copies of `pal_statistics`,
 there, move them outside the workspace before running rosdep or colcon. Both
 tools discover packages in those directories.
 
+On Ubuntu 26.04, install `build-essential` before building the native workspace.
+The Lyrical workspace's `colcon_defaults.yaml` selects `/usr/bin/gcc-15` and
+`/usr/bin/g++-15`, supplied by that package, so plain `colcon build` uses the
+native ROS toolchain even if another project selected GCC 11 as the system
+default. When these defaults change, colcon configures CMake with a fresh cache
+so an older compiler's cached settings cannot discard the workspace install prefix.
+The documented `pixi run build` tasks supply their own CMake arguments and use
+RoboStack's toolchain; Docker builds use their configured source-build toolchain.
+Custom builds that supply `--cmake-args` replace the native compiler defaults
+and are responsible for selecting a compiler compatible with their ROS underlay.
+
 To install the native dependencies, run the following in
 `lyrical_ws` with `/opt/ros/lyrical/setup.bash` sourced. **If the GPU is
 absent or hidden**, add `--skip-keys cuda_buffer_backend` to the rosdep
