@@ -1,5 +1,16 @@
-build: &overlay
-  base-paths: [src]
-list: *overlay
-test: *overlay
-graph: *overlay
+build:
+  base-paths: &overlay_paths [src]
+  # Ubuntu 26.04's build-essential supplies the native Lyrical toolchain.
+  # Versioned names avoid an older compiler selected by system alternatives.
+  # The Pixi build tasks supply their own cmake-args and replace these defaults.
+  cmake-args:
+    # Preserve colcon's install prefix when migrating a cached older compiler.
+    - --fresh
+    - -DCMAKE_C_COMPILER=/usr/bin/gcc-15
+    - -DCMAKE_CXX_COMPILER=/usr/bin/g++-15
+list:
+  base-paths: *overlay_paths
+test:
+  base-paths: *overlay_paths
+graph:
+  base-paths: *overlay_paths
