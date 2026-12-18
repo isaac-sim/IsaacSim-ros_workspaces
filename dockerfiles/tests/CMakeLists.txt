@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.20)
+project(cuda_buffer_fallback_tests LANGUAGES CXX)
+
+find_path(CUDAToolkit_INCLUDE_DIRECTORIES cuda_runtime.h PATHS /usr/include /usr/local/cuda/include)
+find_package(CUDAToolkit REQUIRED)
+find_package(GTest REQUIRED)
+find_package(cuda_buffer REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
+
+add_executable(cuda_buffer_capability cuda_buffer_capability.cpp)
+add_executable(cuda_buffer_cpu_roundtrip cuda_buffer_cpu_roundtrip.cpp)
+foreach(target IN ITEMS cuda_buffer_capability cuda_buffer_cpu_roundtrip)
+  target_compile_features(${target} PRIVATE cxx_std_20)
+  target_link_libraries(${target} PRIVATE cuda_buffer::cuda_buffer)
+endforeach()
+target_link_libraries(cuda_buffer_cpu_roundtrip PRIVATE rclcpp::rclcpp ${sensor_msgs_TARGETS})
+
+add_executable(test_ipc_dispatcher_lifetime test_ipc_dispatcher_lifetime.cpp)
+target_compile_features(test_ipc_dispatcher_lifetime PRIVATE cxx_std_17)
+target_link_libraries(test_ipc_dispatcher_lifetime PRIVATE cuda_buffer::cuda_buffer GTest::gtest_main)

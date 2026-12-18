@@ -1,5 +1,91 @@
 # Changelog
 
+## [2026-12-10]
+
+### Added
+
+- Added the `isaac_image_converter` ROS package to discover raw NV12, NV21, and NV24 camera images and publish RGB8 images for RViz2. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Added Nav2 support for the Isaac Sim Clearpath Dingo-D (DD100): single-robot and
+  hospital/office multi-robot launches, an Isaac Sim combined launch, the DD100 URDF and meshes, maps, and an
+  RViz configuration. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Added the `scan_topic_name`, `odom_topic`, `set_initial_pose`, `initial_pose_*`,
+  `use_rviz`, `rviz_config`, and `publish_robot_state` arguments to `clearpath_navigation.launch.xml`. The
+  defaults keep the previous behavior. [Jazzy, Lyrical]
+- `isaac_tutorials`: Added `rviz2/dd100_stereo.rviz`. [Jazzy, Lyrical]
+- Added the RoboStack `ros-lyrical-tf2-tools` package for `view_frames`. [Lyrical]
+
+### Changed
+
+- Use RoboStack Lyrical binaries with Python 3.12 on Linux x86_64, Linux aarch64,
+  and Windows x86_64. Pixi builds only local packages and requires a clean build
+  when switching from the source underlay. [Lyrical]
+- Install the published CUDA buffer backend on Linux x86_64 and aarch64,
+  requiring CUDA 13 driver compatibility; keep the buffer message package
+  on all three platforms. [Lyrical]
+- Remove the obsolete source-bootstrap scripts, source manifests, and
+  bootstrap-only compatibility patches. [Lyrical]
+- Follow Jazzy's direct Pixi/colcon workflow, removing custom build/activation
+  helpers and the separate package skip list. [Lyrical]
+- `isaacsim_clearpath_nav2`: Set `enable_stamped_cmd_vel: false` in `params/dd100/nav2.yaml` to keep plain `Twist`
+  commands. [Jazzy, Lyrical]
+- `iw_hub_navigation`, `carter_navigation`: The Isaac Sim combined launch files open the Isaac Sim 6.3
+  scenes by default. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: `dd100_navigation_isaacsim.launch.xml` opens the DD100 warehouse scene by default.
+  The `gui` argument is now optional. [Jazzy, Lyrical]
+- Bump versions to 6.3.0. [Jazzy, Lyrical]
+
+### Fixed
+
+- Windows: `pixi run build` and `pixi run test` now allow local PowerShell scripts for the task only. Under the
+  default Restricted policy, colcon silently skipped the workspace setup scripts, so `ros2_control` built against
+  the RoboStack `pal_statistics` and `ros2_control_node` crashed. Rebuild with `pixi run clean` first. [Jazzy]
+- `iw_hub_navigation`: Use `/chassis/odom` for controller feedback and plain `Twist` velocity commands
+  throughout Nav2 to match the Isaac Sim scene, fixing missing odometry feedback and stalled Lyrical
+  navigation. [Jazzy, Lyrical]
+- The video decoder now skips subscriber-only and hidden transport topics during discovery, handles unsupported formats on Lyrical, and supports codec changes with newer PyAV versions. [Jazzy, Lyrical]
+- `run_isaacsim.py`: Ctrl+C now stops Isaac Sim on Windows. The launcher no longer starts Isaac Sim in a
+  new process group, which blocked console Ctrl+C. [Jazzy, Lyrical]
+- `isaac_tutorials`: Declared the CUDA buffer backend as a runtime dependency so rosdep installs the plugin
+  for the native Ubuntu 26.04 image benchmark. [Lyrical]
+- `ros2_native_buffer_subscriber`: Fixed a shutdown crash with CUDA buffer backend 0.1.2 and added
+  publisher setup guidance when a CUDA subscriber receives a CPU frame. [Lyrical]
+- Fix native rosdep installation of `ros2_control_cmake` and other packaged dependencies by keeping
+  Docker-only sources outside `lyrical_ws/src`. [Lyrical]
+- Refresh the shell's CMake lookup after upgrading it in Ubuntu 24.04 Docker builds. [Lyrical]
+- Resolve the H1 controller's PyTorch dependency through apt on Ubuntu 26.04. [Lyrical]
+- `isaacsim_clearpath_nav2`: The DD100 costmap footprint now matches the Dingo-D chassis. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Resolve `params_file` substitutions before Nav2 rewrites the YAML, so substituted values
+  keep their types. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Use relative topics in the namespaced RViz configuration. [Jazzy, Lyrical]
+- `isaacsim_clearpath_nav2`: Shut down the scan filter cleanly on launch shutdown. [Jazzy, Lyrical]
+- `isaacsim_bringup`: Always pass `ros_distro` as `ROS_DISTRO` to Isaac Sim, and print the stage-ready message to
+  stdout. [Jazzy, Lyrical]
+- `iw_hub_navigation`, `isaacsim_clearpath_nav2`: Remove the `error_code_names` parameter that Lyrical Nav2
+  rejects. [Lyrical]
+- `isaac_compressed_image_decoder`, `isaac_ros_navigation_goal`: Replace the removed setuptools `tests_require`
+  option. [Lyrical]
+
+## [6.13.0] - 2026-10-29
+
+### Added
+
+- Added reproducible ROS 2 Lyrical workspace builds: Python 3.12 Pixi workflows
+  for Linux x86_64, Linux aarch64, and Windows x86_64, plus Docker builds for
+  Ubuntu 24.04 and Ubuntu 26.04 with Python 3.12. [Lyrical]
+- Added a standard `sensor_msgs/Image` CPU-versus-CUDA ROSIDL buffer benchmark with Greenwave monitoring. [Lyrical]
+- Added the Lyrical MoveIt example using the official
+  `joint_state_topic_hardware_interface`. [Lyrical]
+
+### Removed
+
+- Removed the ROS 2 Humble workspace, Docker build, submodules, and Pixi
+  environment. [Humble]
+
+## [6.12.1] - 2026-10-27
+### Fixed
+- `isaac_compressed_image_decoder`, `isaac_ros_navigation_goal`: Replaced the removed setuptools `tests_require` option with `extras_require`, so `pixi run build` no longer warns about an unknown distribution option. [Humble, Jazzy]
+- Removed the undefined `ROS_PKG` variable from the rosinstall file name in the Python 3.12 minimal Dockerfiles. [Humble, Jazzy]
+
 ## [6.12.0] - 2026-10-12
 ### Changed
 - Bump versions to 6.2.0 [Humble, Jazzy]

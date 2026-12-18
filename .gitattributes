@@ -1,0 +1,5 @@
+# Unified diff context lines can contain a required single-space marker.
+lyrical_ws/patches/*.patch -whitespace
+
+format_code.sh text eol=lf
+format_code.bat text eol=crlf

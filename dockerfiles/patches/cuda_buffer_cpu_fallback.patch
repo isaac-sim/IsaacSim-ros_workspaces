@@ -1,0 +1,40 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -53,7 +53,7 @@ target_link_libraries(${PROJECT_NAME}
+     rcutils::rcutils
+     ${cuda_buffer_backend_msgs_TARGETS}
++    CUDA::cuda_driver
+   PRIVATE
+     CUDA::cudart
+-    CUDA::cuda_driver
+     rt
+ )
+diff --git a/include/cuda_buffer/cuda_buffer_impl.hpp b/include/cuda_buffer/cuda_buffer_impl.hpp
+--- a/include/cuda_buffer/cuda_buffer_impl.hpp
++++ b/include/cuda_buffer/cuda_buffer_impl.hpp
+@@ -170,5 +170,24 @@ public:
+   static bool is_pool_ipc_capable()
+   {
++    // Capability discovery must not require a GPU. Actual CUDA allocations
++    // still use get_or_create_global_pool(), which reports allocation errors.
++    CUresult result = cuInit(0);
++    if (result == CUDA_ERROR_NO_DEVICE) {
++      return false;
++    }
++    if (result != CUDA_SUCCESS) {
++      throw CudaError(__FILE__, __LINE__, "cuInit", result);
++    }
++    int device_count = 0;
++    result = cuDeviceGetCount(&device_count);
++    if (result == CUDA_ERROR_NO_DEVICE ||
++      (result == CUDA_SUCCESS && device_count == 0))
++    {
++      return false;
++    }
++    if (result != CUDA_SUCCESS) {
++      throw CudaError(__FILE__, __LINE__, "cuDeviceGetCount", result);
++    }
+     auto pool = get_or_create_global_pool();
+     return pool && pool->is_ipc_capable();
+   }

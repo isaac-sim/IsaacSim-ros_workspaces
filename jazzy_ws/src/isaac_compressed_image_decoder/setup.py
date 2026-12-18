@@ -19,7 +19,7 @@ package_name = "isaac_compressed_image_decoder"
 
 setup(
     name=package_name,
-    version="0.2.0",
+    version="0.2.1",
     packages=[package_name],
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
@@ -31,7 +31,7 @@ setup(
     maintainer_email="isaac-sim-maintainers@nvidia.com",
     description="Decodes H.264 and HEVC/H.265 compressed images from Isaac Sim and republishes as raw images.",
     license="Apache-2.0",
-    tests_require=["pytest"],
+    extras_require={"test": ["pytest"]},
     entry_points={
         "console_scripts": [
             "decoder_node = isaac_compressed_image_decoder.decoder_node:main",

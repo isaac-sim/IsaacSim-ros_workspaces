@@ -1,7 +1,3 @@
-[submodule "humble_ws/src/moveit/moveit_resources"]
-	path = humble_ws/src/moveit/moveit_resources
-	url = https://github.com/ayushgnv/moveit_resources.git
-	branch = isaacsim_moveit_tutorial
 [submodule "jazzy_ws/src/moveit/moveit_resources"]
 	path = jazzy_ws/src/moveit/moveit_resources
 	url = https://github.com/ayushgnv/moveit_resources.git
@@ -10,10 +6,6 @@
 	path = jazzy_ws/src/moveit/topic_based_ros2_control
 	url = https://github.com/ayushgnv/topic_based_ros2_control.git
 	branch = ayushg/isaacsim-windows-stability
-[submodule "humble_ws/src/greenwave_monitor"]
-	path = humble_ws/src/greenwave_monitor
-	url = https://github.com/NVIDIA-ISAAC-ROS/greenwave_monitor.git
-	branch = main
 [submodule "jazzy_ws/src/greenwave_monitor"]
 	path = jazzy_ws/src/greenwave_monitor
 	url = https://github.com/NVIDIA-ISAAC-ROS/greenwave_monitor.git
@@ -27,3 +19,24 @@
 [submodule "jazzy_ws/src/ros2_control_cmake"]
 	path = jazzy_ws/src/ros2_control_cmake
 	url = https://github.com/ros-controls/ros2_control_cmake.git
+[submodule "lyrical_ws/src/greenwave_monitor"]
+	path = lyrical_ws/src/greenwave_monitor
+	url = https://github.com/NVIDIA-ISAAC-ROS/greenwave_monitor.git
+	branch = main
+[submodule "lyrical_ws/src/pal_statistics"]
+	path = dockerfiles/lyrical_src/pal_statistics
+	url = https://github.com/pal-robotics/pal_statistics.git
+[submodule "lyrical_ws/src/ros2_control"]
+	path = dockerfiles/lyrical_src/ros2_control
+	url = https://github.com/ros-controls/ros2_control.git
+[submodule "lyrical_ws/src/ros2_control_cmake"]
+	path = dockerfiles/lyrical_src/ros2_control_cmake
+	url = https://github.com/ros-controls/ros2_control_cmake.git
+[submodule "lyrical_ws/src/moveit/moveit_resources"]
+	path = lyrical_ws/src/moveit/moveit_resources
+	url = https://github.com/ayushgnv/moveit_resources.git
+	branch = isaac_moveit_tutorial_jazzy
+[submodule "lyrical_ws/src/moveit/topic_based_hardware_interfaces"]
+	path = lyrical_ws/src/moveit/topic_based_hardware_interfaces
+	url = https://github.com/ros-controls/topic_based_hardware_interfaces.git
+	branch = main

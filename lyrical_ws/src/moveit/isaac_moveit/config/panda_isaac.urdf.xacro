@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="panda">
+    <xacro:arg name="initial_positions_file" default="$(find moveit_resources_panda_moveit_config)/config/initial_positions.yaml" />
+    <xacro:arg name="ros2_control_hardware_type" default="isaac" />
+
+    <!-- Import panda urdf file -->
+    <xacro:include filename="$(find moveit_resources_panda_description)/urdf/panda.urdf" />
+
+    <xacro:property name="hardware_type" value="$(arg ros2_control_hardware_type)"/>
+    <xacro:property name="initial_positions" value="${xacro.load_yaml('$(arg initial_positions_file)')['initial_positions']}"/>
+
+    <xacro:macro name="panda_arm_joint" params="name">
+        <joint name="${name}">
+            <command_interface name="position"/>
+            <state_interface name="position">
+                <param name="initial_value">${initial_positions[name]}</param>
+            </state_interface>
+            <state_interface name="velocity">
+                <param name="initial_value">0.0</param>
+            </state_interface>
+            <!-- The Isaac joint-state topic also reports effort. -->
+            <xacro:if value="${hardware_type == 'isaac'}">
+                <state_interface name="effort"/>
+            </xacro:if>
+        </joint>
+    </xacro:macro>
+
+    <!-- The gripper remains on gripper_to_isaac, not the arm hardware interface. -->
+    <ros2_control name="PandaFakeSystem" type="system">
+        <hardware>
+            <xacro:if value="${hardware_type == 'mock_components'}">
+                <plugin>mock_components/GenericSystem</plugin>
+            </xacro:if>
+            <xacro:if value="${hardware_type == 'isaac'}">
+                <plugin>topic_based_ros2_control/TopicBasedSystem</plugin>
+                <param name="joint_commands_topic">isaac_joint_commands</param>
+                <param name="joint_states_topic">isaac_joint_states</param>
+            </xacro:if>
+        </hardware>
+        <xacro:panda_arm_joint name="panda_joint1"/>
+        <xacro:panda_arm_joint name="panda_joint2"/>
+        <xacro:panda_arm_joint name="panda_joint3"/>
+        <xacro:panda_arm_joint name="panda_joint4"/>
+        <xacro:panda_arm_joint name="panda_joint5"/>
+        <xacro:panda_arm_joint name="panda_joint6"/>
+        <xacro:panda_arm_joint name="panda_joint7"/>
+    </ros2_control>
+</robot>
